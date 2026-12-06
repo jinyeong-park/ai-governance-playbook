@@ -27,8 +27,8 @@ One control set, mapped to every framework Athena Pay is answerable to. The poin
 
 | Control | Applies to | EU AI Act | GDPR | NIST AI RMF | ISO 42001 | US state | Evidence |
 |---|---|---|---|---|---|---|---|
-| **AG-01** Named owner per AI system | All 5 | Art. 26 (deployer obligations) | Art. 24 (controller accountability) | GOVERN 2 | Cl. 5.3 roles | CO: duty of care | [AI inventory](../artifacts/02-ai-inventory.md) |
-| **AG-02** AI Governance Council with terms of reference, incl. Dublin representation | All 5 | Art. 26 | Art. 24 | GOVERN 1, 2 | Cl. 5.1, 9.3 | — | [90-day roadmap](../artifacts/06-90-day-roadmap.md) |
+| **AG-01** Named owner per AI system, with business/technical split and one A per decision | All 5 | Art. 26 (deployer obligations) | Art. 24 (controller accountability) | GOVERN 2 | Cl. 5.3 roles | CO: duty of care | [RACI matrix](../artifacts/08-raci-matrix.md), [AI inventory](../artifacts/02-ai-inventory.md) |
+| **AG-02** AI Governance Council with documented decision rights, quorum, and decision log | All 5 | Art. 26 | Art. 24 | GOVERN 1, 2 | Cl. 5.1, 9.3 | — | [Council terms of reference](../artifacts/09-council-terms-of-reference.md) |
 | **AG-03** AI acceptable use policy, acknowledged by all staff | All 5 | Art. 4 (AI literacy) | Art. 32 | GOVERN 3, 4 | Cl. 7.2, A.2 | — | [Acceptable use policy](../artifacts/04-acceptable-use-policy.md) |
 | **AG-04** AI procurement gate — no AI tool without intake and review | CopyGen, CVScreen, FraudScore | Art. 25 (value chain) | Art. 28 (processors) | GOVERN 6 | A.10 supplier | — | <!-- TODO --> |
 | **AG-05** Quarterly inventory review and shadow-IT discovery sweep | All 5 | Art. 26 | Art. 30 (records) | GOVERN 1, MAP 1 | Cl. 9.1 | — | [AI inventory](../artifacts/02-ai-inventory.md) |
@@ -37,7 +37,7 @@ One control set, mapped to every framework Athena Pay is answerable to. The poin
 
 | Control | Applies to | EU AI Act | GDPR | NIST AI RMF | ISO 42001 | US state | Evidence |
 |---|---|---|---|---|---|---|---|
-| **AM-01** Risk classification at intake and on material change | All 5 | Art. 6 + Annex III | — | MAP 1, 2 | Cl. 6.1, A.5 | CO: high-risk determination | [Risk map](../artifacts/01-risk-map.md) |
+| **AM-01** Risk classification at intake and on material change, by the documented seven-step method | All 5 | Art. 6 + Annex III | — | MAP 1, 2 | Cl. 6.1, A.5 | CO: high-risk determination | [Risk map](../artifacts/01-risk-map.md) §1 |
 | **AM-02** Model card per system, reviewed annually | All 5 | Art. 11 + Annex IV (technical documentation) | Art. 30 | MAP 2, 3 | A.6 | CO: impact assessment input | [CreditDecision model card](../artifacts/02-model-card-creditdecision.md) |
 | **AM-03** Data provenance and purpose record for training and inference data | CreditDecision, SupportBot | Art. 10 (data governance) | Art. 5(1)(b), Art. 6 | MAP 2 | A.7 | — | <!-- TODO --> |
 | **AM-04** DPIA where profiling or automated decisions are involved | CreditDecision, CVScreen, FraudScore | Art. 27 (FRIA, where applicable) | Art. 35 | MAP 1, 5 | Cl. 6.1 | CO: impact assessment | <!-- TODO --> |

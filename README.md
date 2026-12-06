@@ -44,12 +44,14 @@ This repo is the program I would run: an operating model with owners, gates, and
 | # | System | What it does | Built / bought | Volume | EU AI Act tier | Primary legal hook | Owner today |
 |---|---|---|---|---|---|---|---|
 | 1 | **CreditDecision** | Instant credit decisioning up to USD 5,000 / EUR 4,500 | Built in-house (2022), gradient-boosted trees | ~8,000 decisions/day | **HIGH** | Annex III 5(b) · ECOA · FCRA · CFPB adverse action | None (de facto: lead data scientist) |
-| 2 | **FraudScore** | Real-time transaction fraud scoring | Bought (vendor, US) | ~4M transactions/day | **HIGH** | GDPR Ch. V — EU→US transfer with no SCCs, no TIA | Head of Engineering, Payments |
+| 2 | **FraudScore** | Real-time transaction fraud scoring | Bought (vendor, US) | ~4M transactions/day | **HIGH** | Annex III 5(c) · GDPR Ch. V — EU→US transfer with no SCCs or TIA | Head of Engineering, Payments |
 | 3 | **SupportBot** | First-line customer service chatbot (GenAI) | Built on a third-party LLM API | ~15,000 conversations/day (60% of inbound) | **LIMITED** | AI Act Art. 50 disclosure · UDAAP (regulated financial promise) | Head of Product (on paper) |
 | 4 | **CVScreen** | Ranks engineering CVs, produces a "fit score" | Bought (third-party API) | ~200 CVs/month | **HIGH** | Annex III 4(a) · GDPR Art. 22 · NYC LL144 bias audit · EEOC | None (People team, informal) |
 | 5 | **CopyGen** | Marketing copy — subject lines, push, social | Shadow IT (consumer plans, personal cards) | 11 marketers, daily | **MINIMAL** | TILA advertising · EU consumer credit advertising | Nominal (Head of Marketing) |
 
-Full detail: [reference/company-brief.md](reference/company-brief.md)
+A sixth system is pending confirmation — an internally hosted LLM for code review, surfaced by the engineering survey with no procurement record. The count of five is not yet credible: see [02-ai-inventory.md](artifacts/02-ai-inventory.md) §2.
+
+Tiers follow the seven-step method in [01-risk-map.md](artifacts/01-risk-map.md), not judgement. Full detail: [reference/company-brief.md](reference/company-brief.md)
 
 ---
 
@@ -73,6 +75,28 @@ flowchart LR
 
 ---
 
+## The six pillars
+
+The program is organised around six questions. They are not a flat list — they stack, and each layer makes the next one possible.
+
+| # | Pillar | The question | What it looks like when it fails in public |
+|---|---|---|---|
+| 01 | **Accountability** | Who owns it? | Apple Card, 2019 — facing bias allegations, neither Apple nor Goldman Sachs could say publicly who owned the credit-decision model |
+| 02 | **Risk management** | What can go wrong? | Zillow Offers, 2021 — pricing models drifted from a fast-moving market; losses exceeded USD 500 million and the business was shut down |
+| 03 | **Transparency** | Can you explain it? | Dutch childcare benefits — an opaque fraud-detection algorithm wrongly accused thousands of families and brought down the cabinet in 2021 |
+| 04 | **Fairness** | Who benefits or is harmed? | Amazon, 2018 — a recruiting tool penalised CVs containing "women's", learned from a decade of male-dominated hiring |
+| 05 | **Privacy** | Whose data is protected? | Samsung, 2023 — engineers pasted confidential source code into ChatGPT, triggering a company-wide ban on third-party LLMs |
+| 06 | **Compliance** | What law applies? | Italy's DPA temporarily banned ChatGPT in 2023 over GDPR, costing weeks of access to a major European market |
+
+```
+06  COMPLIANCE                              the legal floor; wraps everything below
+03/04/05  TRANSPARENCY · FAIRNESS · PRIVACY  the outcomes governance owes people
+02  RISK MANAGEMENT                          the engine; continuous, never one-and-done
+01  ACCOUNTABILITY                           the foundation; without named owners nothing above holds
+```
+
+Accountability comes first because a risk register with no owner is a list, and a monitoring threshold with no owner alerts nobody. **Exposure for getting this wrong:** EU AI Act fines reach EUR 35 million or 7% of global turnover; GDPR reaches 4%.
+
 ## Repo map
 
 | File | What it is | Who uses it | Status |
@@ -88,6 +112,8 @@ flowchart LR
 | [artifacts/05-genai-controls-supportbot.md](artifacts/05-genai-controls-supportbot.md) | GenAI control set — prompt scanning, output validation, cost ceiling, disclosure | Product, engineering | Draft |
 | [artifacts/06-90-day-roadmap.md](artifacts/06-90-day-roadmap.md) | 30 / 60 / 90 plan + stakeholder buy-in plan | CEO, CCO, EU MD | Draft |
 | [artifacts/07-governance-scorecard.md](artifacts/07-governance-scorecard.md) | 5 systems × 6 pillars, with sequenced remediation | Board | Draft |
+| [artifacts/08-raci-matrix.md](artifacts/08-raci-matrix.md) | Decision rights — seven decisions, one named owner each | System owners, exec | Draft |
+| [artifacts/09-council-terms-of-reference.md](artifacts/09-council-terms-of-reference.md) | Governance Council: membership, decision rights, quorum, decision log | Exec, board | Draft |
 
 ---
 
@@ -97,7 +123,7 @@ Six pillars, scored Nonexistent → Ad-hoc → Defined → Measured → Optimise
 
 | Pillar | Day 1 | Day 90 target | Evidence that proves it |
 |---|---|---|---|
-| Accountability | Nonexistent — no owners assigned; "whoever built it" | Defined | Named owner per system in the inventory, signed off by their manager |
+| Accountability | Nonexistent — no owners assigned; "whoever built it" | Defined | [RACI per system](artifacts/08-raci-matrix.md) with one named A per decision; Council with documented decision rights |
 | Risk management | Nonexistent — risk is discovered when something breaks | Measured | Risk register with residual ratings; pre-launch gate with an SLA |
 | Transparency | Nonexistent — zero model cards, no inventory | Measured | Model cards for all 5; inventory reviewed quarterly |
 | Fairness | Ad-hoc — no bias testing; vendor claims unverified | Defined | Independent bias audit commissioned for CVScreen; disparity metrics defined for CreditDecision |
@@ -112,7 +138,7 @@ Scoring detail: [artifacts/07-governance-scorecard.md](artifacts/07-governance-s
 
 The judgment, not the templates. Each is written up with the reasoning, the cost, and what I traded away.
 
-1. **SupportBot is LIMITED risk but gets high-risk-equivalent controls.** The formal tier understates the exposure: it already made a regulated financial promise to a customer. → [05-genai-controls-supportbot.md](artifacts/05-genai-controls-supportbot.md)
+1. **SupportBot is LIMITED risk but gets high-risk-equivalent controls.** It scores 16 on severity × likelihood, which the scoring grid would call High — but no Annex III category matches, so the tier holds and the *controls* change instead. Classification tracks the law; controls track exposure. Collapsing the two makes both negotiable. → [05-genai-controls-supportbot.md](artifacts/05-genai-controls-supportbot.md)
 2. **FraudScore goes first, before CreditDecision.** CreditDecision is the bigger model risk, but FraudScore carries a live GDPR Chapter V problem on an auto-renewing contract. Sequencing follows legal exposure and contract dates, not model complexity. → [03-risk-assessment-fraudscore.md](artifacts/03-risk-assessment-fraudscore.md)
 3. **CVScreen: pause the tool, or commission the bias audit and keep running?** Four hiring managers, 200 CVs a month, a bias audit obligation already in arrears, and two complaints filed. → [01-risk-map.md](artifacts/01-risk-map.md)
 

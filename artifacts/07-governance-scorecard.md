@@ -77,7 +77,7 @@ Saying this out loud is what makes the rest credible.
 |---|---|---|---|
 | Inventory coverage | 0% | <!-- TODO --> | [02](02-ai-inventory.md) |
 | High-risk systems with a model card | 0/3 | 3/3 | [02](02-ai-inventory.md) |
-| Systems with a named owner | 0/5 | 5/5 | [02](02-ai-inventory.md) |
+| Systems with a named owner | 0/5 | 5/5 | [02](02-ai-inventory.md), [08](08-raci-matrix.md) |
 | Median days intake → decision | n/a | ≤ 10 | Council log |
 | Open high risks past due | — | 0 | Risk register |
 | Open regulatory complaints | 7 | <!-- TODO --> | Legal |

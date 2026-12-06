@@ -10,15 +10,17 @@ Facts: [company brief](../reference/company-brief.md) §5.3.
 
 The tier is correct: first-line customer service is not an Annex III use case. The tier is also not the whole answer.
 
+Step 4 of the classification method found no Annex III match, so the system is not high-risk. Step 5 then scored it **16 — severity 4 × likelihood 4** — which the grid would call High. Severity 4 because the March incident confirmed the failure mode; likelihood 4 because there is no PII scanning and no output validation.
+
 | Formal tier says | Reality says |
 |---|---|
-| Transparency obligation (Art. 50) and little else | It already made a regulated financial promise to a customer |
+| Transparency obligation (Art. 50) and little else | It already made a regulated financial promise to a customer. Step 5 score: 16. |
 | Not a consequential decision | It handles 60% of inbound queries — it *is* the front door |
 | Low model risk | No input scanning, no output validation, 24-hour logs, no cost ceiling, no disclosure |
 
 **Decision:** apply high-risk-equivalent controls (AT-03, AT-04, AT-05, AT-07, AN-01) without reclassifying the system.
 
-**Why not reclassify:** classification should track the law, or it stops being a usable signal and every future argument becomes negotiable. Controls track exposure. Keeping the two separate is what makes both credible.
+**Why not reclassify:** Step 4 governs the tier; the score is a tie-breaker for unclear cases, not an override. If a 16 could promote a system past the Annex III test, the method stops being a method and every future classification becomes a negotiation. Classification tracks the law. Controls track exposure. Keeping the two separate is what makes both credible.
 
 **What this costs:** engineering work on a system Product does not want slowed, and latency on a conversion-sensitive surface. <!-- TODO: quantify the latency budget before proposing it to Lina Petrova -->
 

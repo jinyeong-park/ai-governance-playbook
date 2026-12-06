@@ -28,11 +28,13 @@
 | EU licences | Payment institution under PSD2 (Central Bank of Ireland), EU passporting |
 | UK licences | Authorised payment institution (FCA) |
 | Primary regulators | CFPB, OCC, NYDFS (US) · Central Bank of Ireland (EU) · FCA (UK) |
-| AI-relevant law | EU AI Act, GDPR, UK GDPR, Colorado AI Act, NYC Local Law 144, NIST AI RMF |
+| AI-relevant law | EU AI Act — Regulation (EU) 2024/1689, in force August 2024 · GDPR · UK GDPR · Colorado AI Act · NYC Local Law 144 · NIST AI RMF |
 
 **Operating rule for this program:** every system is assessed under both US and EU frameworks, and the stricter requirement governs.
 
-> **Verify before relying:** effective dates and obligation scope for the EU AI Act, the Colorado AI Act, and NYC LL144 are taken as given by the case brief. Confirm against current law before using any date in an external document. <!-- TODO: date-check pass -->
+**Enforcement dates as stated in the course material:** unacceptable-risk bans from Feb 2025 · GPAI obligations from Aug 2025 · high-risk full compliance by Aug 2026 · high-risk in regulated products by Aug 2027 · Colorado AI Act reaches Athena Pay from Feb 2026.
+
+> **Verify before relying:** these dates and the obligation scope come from the course material, not from primary sources, and several now sit in the past. Confirm against current law before using any date in an external document. Provision numbers are safer than dates. <!-- TODO: date-verification pass -->
 
 ## 3. Why now
 
@@ -89,7 +91,7 @@
 | Data residency | All processing in the vendor's US data centres. EU flow has no SCCs and no TIA — likely GDPR Chapter V violation, not escalated. |
 | Cost | USD 380,000/year |
 | Documentation | Vendor SOC 2 Type II (2023). No model card. No ISO 42001 evidence. |
-| Why high-risk | Fraud detection affects access to financial services; combined with the transfer gap and AI Act applicability via Dublin, this is the most urgent system. |
+| Why high-risk | **Annex III, point 5(c)** — access to and enjoyment of essential private services, which covers access to financial services. Combined with the transfer gap and AI Act applicability via Dublin, this is the most urgent system. |
 
 ### 5.3 SupportBot — customer service chatbot (GenAI) · **LIMITED**
 
@@ -134,6 +136,18 @@
 | Incident | An email push went out with the subject line "Get cash today!" — flagged by external compliance review as potentially misleading under both US TILA advertising rules and EU consumer credit advertising rules. The line was auto-generated. |
 | Why it matters | Minimal tier, but four governance failures at once: shadow IT, uncontrolled procurement, unreviewed AI output reaching customers, and unmanaged cross-border transfers. |
 
+### 5.6 Internal LLM code review (AI-006) — **pending confirmation** · *not yet classified*
+
+| | |
+|---|---|
+| What it does | A data science team member is experimenting with an internally hosted LLM for code review |
+| How it surfaced | Engineering survey, during the first inventory pass |
+| Procurement record | **None** |
+| Status | Not yet in the inventory. Following up within two weeks. |
+| Why it matters | It is the third undercount pattern — a model called from inside custom software, with no contract and no ticket. A system of this kind will not appear in any procurement search. |
+
+<!-- TODO: confirm scope, data (proprietary source code?), hosting, and whether output influences merge decisions. If it gates merges, the governance question changes. -->
+
 ## 6. Day 1 maturity baseline
 
 | Pillar | Where Athena Pay is today |
@@ -158,7 +172,9 @@ Documented assumptions, because real briefing packs are never complete.
 | Gap | Assumption made | Who would confirm |
 |---|---|---|
 | No record of the CVScreen vendor's downstream data use | <!-- TODO --> | Vendor + outside counsel |
-| CopyGen inventory is incomplete ("more to discover in marketing and HR") | <!-- TODO --> | IT, procurement, department heads |
+| Inventory is incomplete ("more to discover in marketing and HR"); 540 employees with a first count of 5 is not credible | <!-- TODO --> | IT, procurement, department heads |
+| AI-006 scope, data, and whether it gates merges | <!-- TODO --> | Engineering, lead data scientist |
+| Embedded AI in existing SaaS has not been swept at all | <!-- TODO --> | IT, SaaS admins |
 | FraudScore model internals undisclosed by the vendor | <!-- TODO --> | Vendor, under audit rights to be negotiated |
 | CreditDecision feature list not fully documented | <!-- TODO --> | Lead data scientist |
 | No stated retention policy for SupportBot conversation logs | <!-- TODO --> | Engineering, DPO |
