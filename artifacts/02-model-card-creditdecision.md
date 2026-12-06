@@ -2,7 +2,11 @@
 
 **Tier:** HIGH — EU AI Act Annex III 5(b) · **Owner:** <!-- TODO --> · **Version:** <!-- TODO --> · **Status:** draft
 
-*First model card in the company's history. Structure follows EU AI Act Annex IV technical documentation and NIST AI RMF MAP, so one document serves both.*
+*First model card in the company's history. Structure follows the eight canonical model-card sections, which also satisfy EU AI Act Annex IV technical documentation and NIST AI RMF MAP, so one document serves all three.*
+
+**Three rules for this document:** one page, or nobody reads it — link out for technical detail. Written for the next person (a new engineer, a compliance officer, a regulator), not for the team who built it. Versioned and dated at every material change — a card describing v1.0 while v3.2 is in production is worse than no card, because it creates false confidence.
+
+Sections: 1 overview · 2 what it does · 3 intended use · 4 training data · 5 performance · 6 known risks · 7 controls and oversight · 8 review and approval.
 
 ---
 
@@ -14,7 +18,8 @@
 | Decision it makes | Approve or decline instant credit, and set a limit, up to USD 5,000 / EUR 4,500 |
 | Who is affected | App users applying for instant credit — ~8,000/day (US 6,200 · EU 1,800) |
 | Deployed since | 2022 |
-| Owner | <!-- TODO --> |
+| Business owner | <!-- TODO: owns the outcome, authority to pause — see RACI --> |
+| Technical owner | Lead Data Scientist (de facto; can change or stop the system) |
 | Intended use | <!-- TODO --> |
 | Out-of-scope use | <!-- TODO: e.g. not for collections prioritisation, not for pricing --> |
 
@@ -82,7 +87,18 @@ No bias audit since launch. ZIP/postcode and age are in the feature set.
 | No documentation in two years; de facto owner is the only person who knows the model | Key-person risk; cannot answer a regulator without him | <!-- TODO --> |
 | <!-- TODO --> | | |
 
-## 8. Change log
+## 8. Review and approval
+
+| | |
+|---|---|
+| Prepared by | <!-- TODO --> |
+| Reviewed by | <!-- TODO: CCO --> |
+| Approved by | <!-- TODO: the A on deployment — see [08-raci-matrix.md](08-raci-matrix.md) --> |
+| Date of last review | <!-- TODO --> |
+| Next scheduled review | <!-- TODO: annually, or sooner on retraining with new data sources, or if the bias audit produces material findings --> |
+| Open actions | (1) Commission bias audit across US protected classes and EU equivalents. (2) Refresh the Transfer Impact Assessment. (3) Add drift monitoring between retraining cycles. |
+
+## 9. Change log
 
 | Date | Version | Change | Approved by |
 |---|---|---|---|

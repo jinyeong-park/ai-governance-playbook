@@ -40,12 +40,13 @@ No team, no budget, 70% of the CCO's time, and the executive team's attention fo
 | Model cards for all five systems | Me + system owners | Owners assigned in phase 1 | 5/5 |
 | NYC LL144 bias audit commissioned for CVScreen | Head of People + me | Budget, independent auditor | Engagement signed |
 | Owners formally assigned and acknowledged | CCO | Manager sign-off | 5/5 in the register |
+| RACI workshop per system — 7 decisions, one named A each | Me + system owners | Candidates identified | [08-raci-matrix.md](08-raci-matrix.md) signed by the A on row 1 |
 
 ## 4. Days 61–90 · Run it
 
 | Deliverable | Owner | Depends on | Done when |
 |---|---|---|---|
-| AI Governance Council convened, terms of reference, Dublin seat | CCO + EU MD | Exec approval | First meeting held, minutes filed |
+| AI Governance Council convened, terms of reference, Dublin seat | CCO + EU MD | Exec approval | [09-council-terms-of-reference.md](09-council-terms-of-reference.md) signed; first meeting held, decision log opened |
 | Audit trails enabled on high-risk systems | CTO + system owners | Engineering time | Logging live, retention set |
 | First global all-hands AI training | Me + People | Policy published | Delivered; acknowledgement recorded |
 | Maturity baseline documented and shared | Me | Everything above | [07-scorecard](07-governance-scorecard.md) published |
