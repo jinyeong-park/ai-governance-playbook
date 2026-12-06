@@ -1,2 +1,150 @@
-# ai-governance-playbook
-End-to-end AI governance program for an AI system: inventory, risk register, policy, and model documentation. Mapped to EU AI Act, GDPR, ISO 42001 &amp; NIST AI RMF.
+# AI Governance Program — Athena Pay
+
+> A 90-day AI governance program for a 540-person US/EU consumer fintech running five AI systems in production — inventory, risk classification, model cards, policy, GenAI controls, and a scorecard.
+
+*Athena Pay is a fictional company. Case facts are adapted from an AI governance course case brief; vendor names have been changed. The risk classifications, controls, decisions, and artifacts in this repo are my own work. Nothing here is legal advice.*
+
+![EU AI Act](https://img.shields.io/badge/EU%20AI%20Act-Annex%20III-003399.svg)
+![GDPR](https://img.shields.io/badge/GDPR-Art.%2022%20%C2%B7%20Ch.%20V-003399.svg)
+![NIST AI RMF](https://img.shields.io/badge/NIST%20AI%20RMF-1.0-005ea2.svg)
+![ISO 42001](https://img.shields.io/badge/ISO%2FIEC-42001-444444.svg)
+![Colorado AI Act](https://img.shields.io/badge/Colorado-SB24--205-8a1538.svg)
+![NYC LL144](https://img.shields.io/badge/NYC-Local%20Law%20144-8a1538.svg)
+
+---
+
+## The problem
+
+Most AI governance programs fail the same way: a policy PDF nobody reads, an inventory that is out of date the week it is published, and no owner at the moment a system actually ships. Athena Pay has the sharper version of that problem — five AI systems in production, three of them high-risk, zero model cards, zero risk classifications, and live complaints in two jurisdictions.
+
+This repo is the program I would run: an operating model with owners, gates, and measurable coverage — not a template pack.
+
+---
+
+## The brief in 60 seconds
+
+| | |
+|---|---|
+| **Company** | Athena Pay, Inc. — consumer fintech (mobile banking, instant credit, P2P payments) |
+| **Scale** | 540 employees (220 two years ago) · USD 142M revenue · USD 1.1B valuation |
+| **Customers** | 3.1M in the US (50 states) · 800K in the EU (14 member states, served from Dublin) |
+| **Structure** | Delaware C-corp (SF) + Athena Pay (Ireland) Ltd, Dublin + Athena Pay (UK) Ltd, London |
+| **Licences** | State money transmitter (49 states) + FDIC partner bank · PSD2 payment institution (CBI) · FCA authorised |
+| **Regulators** | CFPB, OCC, NYDFS · Central Bank of Ireland · FCA |
+| **AI systems** | 5 in production — 3 HIGH risk, 1 LIMITED, 1 MINIMAL (shadow IT) |
+| **Governance today** | 0 model cards · 0 risk classifications · 0 assigned system owners · no AI inventory |
+| **Live exposure** | 3× GDPR Art. 22 requests · 2× EEOC complaints · 2× CFPB complaints · chatbot promised a USD 50,000 loan it could not deliver |
+| **Trigger** | New CEO from bank compliance; Series C investors flagged AI governance as a material due-diligence gap |
+| **Mandate** | 90 days. No team. No budget allocated. Reports to the CCO, dotted line to the EU Managing Director. |
+
+---
+
+## The five AI systems
+
+| # | System | What it does | Built / bought | Volume | EU AI Act tier | Primary legal hook | Owner today |
+|---|---|---|---|---|---|---|---|
+| 1 | **CreditDecision** | Instant credit decisioning up to USD 5,000 / EUR 4,500 | Built in-house (2022), gradient-boosted trees | ~8,000 decisions/day | **HIGH** | Annex III 5(b) · ECOA · FCRA · CFPB adverse action | None (de facto: lead data scientist) |
+| 2 | **FraudScore** | Real-time transaction fraud scoring | Bought (vendor, US) | ~4M transactions/day | **HIGH** | GDPR Ch. V — EU→US transfer with no SCCs, no TIA | Head of Engineering, Payments |
+| 3 | **SupportBot** | First-line customer service chatbot (GenAI) | Built on a third-party LLM API | ~15,000 conversations/day (60% of inbound) | **LIMITED** | AI Act Art. 50 disclosure · UDAAP (regulated financial promise) | Head of Product (on paper) |
+| 4 | **CVScreen** | Ranks engineering CVs, produces a "fit score" | Bought (third-party API) | ~200 CVs/month | **HIGH** | Annex III 4(a) · GDPR Art. 22 · NYC LL144 bias audit · EEOC | None (People team, informal) |
+| 5 | **CopyGen** | Marketing copy — subject lines, push, social | Shadow IT (consumer plans, personal cards) | 11 marketers, daily | **MINIMAL** | TILA advertising · EU consumer credit advertising | Nominal (Head of Marketing) |
+
+Full detail: [reference/company-brief.md](reference/company-brief.md)
+
+---
+
+## The governance gate
+
+```mermaid
+flowchart LR
+  A[New or discovered AI use case] --> B[Intake form]
+  B --> C[Risk classification]
+  C -->|Minimal| D[Register + acceptable use policy]
+  C -->|Limited| E[Disclosure + logging + eval thresholds]
+  C -->|High| F[Full assessment:<br/>bias, privacy, vendor, transfer]
+  F --> G{AI Governance Council}
+  G -->|Approve| H[Deploy with controls + monitoring]
+  G -->|Approve with conditions| F
+  G -->|Decline| I[Documented decline + alternative]
+  D --> J[Quarterly inventory review]
+  E --> J
+  H --> J
+```
+
+---
+
+## Repo map
+
+| File | What it is | Who uses it | Status |
+|---|---|---|---|
+| [reference/company-brief.md](reference/company-brief.md) | Canonical fact sheet — the figures every assessment cites | Everyone | Draft |
+| [reference/framework-crosswalk.md](reference/framework-crosswalk.md) | Control × EU AI Act × GDPR × NIST AI RMF × ISO 42001 × Colorado × NYC LL144 | Compliance, counsel, auditors | Draft |
+| [artifacts/01-risk-map.md](artifacts/01-risk-map.md) | One-page risk map: 5 systems into AI Act tiers, with US framework parallels | Board, exec | Draft |
+| [artifacts/02-ai-inventory.md](artifacts/02-ai-inventory.md) | AI system register — owner, data, model, jurisdiction, tier | Governance Council | Draft |
+| [artifacts/02-model-card-creditdecision.md](artifacts/02-model-card-creditdecision.md) | Model card for the highest-risk system | Data science, compliance, regulators | Draft |
+| [artifacts/03-risk-assessment-fraudscore.md](artifacts/03-risk-assessment-fraudscore.md) | Vendor risk assessment — bias, privacy, vendor, cross-border transfer | Procurement, legal | Draft |
+| [artifacts/04-acceptable-use-policy.md](artifacts/04-acceptable-use-policy.md) | AI acceptable use policy that holds in both US and EU | All employees | Draft |
+| [artifacts/04-incident-runbook.md](artifacts/04-incident-runbook.md) | AI incident response runbook + the SupportBot tabletop | On-call, comms, compliance | Draft |
+| [artifacts/05-genai-controls-supportbot.md](artifacts/05-genai-controls-supportbot.md) | GenAI control set — prompt scanning, output validation, cost ceiling, disclosure | Product, engineering | Draft |
+| [artifacts/06-90-day-roadmap.md](artifacts/06-90-day-roadmap.md) | 30 / 60 / 90 plan + stakeholder buy-in plan | CEO, CCO, EU MD | Draft |
+| [artifacts/07-governance-scorecard.md](artifacts/07-governance-scorecard.md) | 5 systems × 6 pillars, with sequenced remediation | Board | Draft |
+
+---
+
+## Maturity: baseline → target
+
+Six pillars, scored Nonexistent → Ad-hoc → Defined → Measured → Optimised.
+
+| Pillar | Day 1 | Day 90 target | Evidence that proves it |
+|---|---|---|---|
+| Accountability | Nonexistent — no owners assigned; "whoever built it" | Defined | Named owner per system in the inventory, signed off by their manager |
+| Risk management | Nonexistent — risk is discovered when something breaks | Measured | Risk register with residual ratings; pre-launch gate with an SLA |
+| Transparency | Nonexistent — zero model cards, no inventory | Measured | Model cards for all 5; inventory reviewed quarterly |
+| Fairness | Ad-hoc — no bias testing; vendor claims unverified | Defined | Independent bias audit commissioned for CVScreen; disparity metrics defined for CreditDecision |
+| Privacy | Ad-hoc — PII to third parties unscanned; EU→US transfers without current SCCs/TIA | Defined | Refreshed SCCs + TIA; input scanning on GenAI; retention set for audit |
+| Compliance | Ad-hoc — exposure unquantified in both jurisdictions | Measured | Dual-jurisdiction exposure quantified for the board; regulator notification process documented |
+
+Scoring detail: [artifacts/07-governance-scorecard.md](artifacts/07-governance-scorecard.md)
+
+---
+
+## Three hard calls
+
+The judgment, not the templates. Each is written up with the reasoning, the cost, and what I traded away.
+
+1. **SupportBot is LIMITED risk but gets high-risk-equivalent controls.** The formal tier understates the exposure: it already made a regulated financial promise to a customer. → [05-genai-controls-supportbot.md](artifacts/05-genai-controls-supportbot.md)
+2. **FraudScore goes first, before CreditDecision.** CreditDecision is the bigger model risk, but FraudScore carries a live GDPR Chapter V problem on an auto-renewing contract. Sequencing follows legal exposure and contract dates, not model complexity. → [03-risk-assessment-fraudscore.md](artifacts/03-risk-assessment-fraudscore.md)
+3. **CVScreen: pause the tool, or commission the bias audit and keep running?** Four hiring managers, 200 CVs a month, a bias audit obligation already in arrears, and two complaints filed. → [01-risk-map.md](artifacts/01-risk-map.md)
+
+---
+
+## How the program is measured
+
+Governance that cannot be measured cannot be defended to a board.
+
+| Metric | Definition | Day 1 | Day 90 target |
+|---|---|---|---|
+| Inventory coverage | AI systems in the register ÷ AI systems known to exist | — | 100% of known, with a discovery process for the rest |
+| High-risk documentation | High-risk systems with a current model card | 0 / 3 | 3 / 3 |
+| Owner assignment | Systems with a named, acknowledged owner | 0 / 5 | 5 / 5 |
+| Time to review | Median days from intake to gate decision | n/a | ≤ 10 working days |
+| Overdue high risks | Open high-severity register items past their remediation date | — | 0 |
+| Shadow IT | AI tools discovered outside procurement, and closed or brought in | — | Tracked monthly |
+| GenAI cost control | Systems with a spend ceiling and an alert | 0 / 2 | 2 / 2 |
+
+---
+
+## Limitations
+
+- Athena Pay is fictional; its figures come from a case brief, not from a client engagement. Vendor names are fictional.
+- Not legal advice. Statutory references point to provisions, and the applicable obligations and effective dates should be verified against current law before being relied on.
+- The case brief's own regulatory dates are treated as given. Day 1 is the brief's T0, not today's date.
+- Single-author work. In a real program, legal, data science, and the system owners would each sign their own sections.
+
+---
+
+## About
+
+Built by Jenny Park — product and growth background (SAP, AdTech, Meta Ads), now working on AI governance. I build AI systems, which is most of why I care how they are governed.
+
+[LinkedIn](https://www.linkedin.com/in/jennypark7) · [GitHub](https://github.com/jinyeong-park) · [jynlab.com](https://jynlab.com)
