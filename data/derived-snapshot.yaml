@@ -1,0 +1,115 @@
+generated: '2026-12-06'
+note: Baseline for scripts/check.py --impact. Regenerate deliberately, after a rules change has been reviewed
+  - not as part of a routine check.
+versions:
+  classification_rules: 2026-12-06.1
+  controls: 2026-12-06.1
+  frameworks: 2026-12-06.1
+systems:
+  AI-001:
+    name: CreditDecision
+    tier: high
+    provision: Annex III, point 5(b)
+    step4_match: annex3_5b
+    obligations:
+    - AG-01
+    - AM-01
+    - AM-02
+    - AM-03
+    - AM-04
+    - AN-03
+    - AN-04
+    - AN-07
+    - AN-08
+    - AT-01
+    - AT-02
+    - AT-05
+    - AT-06
+  AI-002:
+    name: FraudScore
+    tier: high
+    provision: Annex III, point 5(c)
+    step4_match: annex3_5c
+    obligations:
+    - AG-01
+    - AG-04
+    - AM-01
+    - AM-02
+    - AM-04
+    - AN-06
+    - AN-07
+    - AN-08
+    - AT-01
+    - AT-05
+    - AT-06
+  AI-003:
+    name: SupportBot
+    tier: limited
+    provision: Art. 50(1)
+    step4_match: null
+    obligations:
+    - AG-01
+    - AM-01
+    - AM-02
+    - AM-03
+    - AN-01
+    - AN-06
+    - AN-07
+    - AN-08
+    - AT-01
+    - AT-03
+    - AT-04
+    - AT-05
+    - AT-07
+  AI-004:
+    name: CVScreen
+    tier: high
+    provision: Annex III, point 4(a)
+    step4_match: annex3_4a
+    obligations:
+    - AG-01
+    - AG-04
+    - AM-01
+    - AM-02
+    - AM-04
+    - AN-02
+    - AN-03
+    - AN-06
+    - AN-07
+    - AN-08
+    - AT-01
+    - AT-02
+    - AT-05
+    - AT-06
+  AI-005:
+    name: CopyGen
+    tier: minimal
+    provision: null
+    step4_match: null
+    obligations:
+    - AG-01
+    - AG-04
+    - AM-01
+    - AM-02
+    - AN-06
+    - AN-07
+    - AN-08
+    - AT-01
+    - AT-03
+    - AT-04
+    - AT-05
+    - AT-07
+  AI-006:
+    name: Internal LLM code review
+    tier: null
+    provision: null
+    step4_match: null
+    obligations:
+    - AG-01
+    - AM-01
+    - AM-02
+    - AM-03
+    - AN-08
+    - AT-01
+    - AT-05
+    - AT-07

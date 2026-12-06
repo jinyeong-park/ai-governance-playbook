@@ -9,6 +9,10 @@
 # scripts/check.py for the exposed variables). scope: organisation means the
 # control is not per-system and applies_when is ignored.
 
+version: "2026-12-06.1"
+as_of: "2026-12-06"
+frameworks_registry: rules/frameworks.yaml
+
 variables_available:
   - use_case
   - build_type
@@ -26,6 +30,8 @@ variables_available:
   - tier                   # derived by rules/classification.yaml, not read from the record
   - score                  # step 5 score, or None
   - volume_per_day
+  - in_state(code)         # helper: True if the system operates in that US state,
+                          # including when us_states is ['*'] for nationwide operation
 
 controls:
   # ---------------------------------------------------- A. Govern
@@ -203,7 +209,7 @@ controls:
     refs:
       - { framework: eu_ai_act, provision: "Art. 26(7)" }
       - { framework: gdpr, provision: "Art. 13, 14, Art. 22(3)" }
-      - { framework: nyc_ll144, provision: "10 business days' notice", applies_if: "'NY' in us_states" }
+      - { framework: nyc_ll144, provision: "10 business days' notice", applies_if: "in_state('NY')" }
     evidence: null
 
   - id: AN-03
@@ -223,7 +229,8 @@ controls:
     refs:
       - { framework: eu_ai_act, provision: "Art. 86" }
       - { framework: gdpr, provision: "Art. 15, 22(3)" }
-      - { framework: ecoa_fcra, provision: "adverse action notice" }
+      - { framework: ecoa, provision: "adverse action notice and statement of specific reasons (Reg B)" }
+      - { framework: fcra, provision: "adverse action notice where a consumer report is used" }
     evidence: null
 
   - id: AN-05

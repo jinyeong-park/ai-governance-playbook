@@ -1,0 +1,213 @@
+# Framework registry.
+#
+# Every `framework:` id used anywhere in rules/ must exist here, and
+# scripts/check.py enforces that. Before this file existed the ids were bare
+# strings: a typo like co_ai_act for colorado_ai_act would have become a silent
+# compliance gap rather than an error.
+#
+# Three things this file makes possible that a crosswalk table cannot:
+#
+#   1. "Which systems does the Colorado AI Act reach?" - a framework reaches a
+#      system only when BOTH predicates hold: territorial_scope (is the system
+#      in this law's territory) AND subject_matter_scope (does this law govern
+#      this kind of decision). Territory alone is not reach - modelled that way,
+#      NYC LL144 appeared to reach the credit model, which it does not.
+#   2. "What have we not verified lately?" - last_verified is a field, so the
+#      checker can fail on stale legal research instead of trusting a prose
+#      caveat nobody re-reads.
+#   3. "What changed?" - version and as_of let a classification record which
+#      version of the law it was derived under.
+#
+# binding: false marks a voluntary framework. Compliance is the legal floor;
+# standards sit above it and are not enforced by a regulator.
+
+version: "2026-12-06.1"
+as_of: "2026-12-06"
+
+verification_policy:
+  max_age_days: 90
+  note: >
+    A framework whose last_verified is null or older than max_age_days is
+    reported by scripts/check.py. Provision numbers are stable; dates, scope,
+    and enforcement posture are not.
+
+frameworks:
+  - id: eu_ai_act
+    name: EU Artificial Intelligence Act
+    instrument: "Regulation (EU) 2024/1689"
+    type: law
+    binding: true
+    jurisdiction: EU
+    territorial_scope: "'EU' in jurisdictions"
+    subject_matter_scope: "True"   # Applies to AI systems whose output is used in the EU, whatever the use case
+    authority: "European Commission; national market surveillance authorities. Central Bank of Ireland is the relevant supervisor for the Dublin entity."
+    status: in_force
+    effective: "2024-08"
+    staged_obligations:
+      unacceptable_risk_bans: "2025-02"
+      gpai_obligations: "2025-08"
+      high_risk_full_compliance: "2026-08"
+      high_risk_in_regulated_products: "2027-08"
+    source: null                 # TODO: EUR-Lex URL for the consolidated text
+    last_verified: null          # TODO: dates below come from course material, not primary sources
+    verified_by: null
+    notes: >
+      Staged dates are taken from the AI governance course material. Several now
+      sit in the past and the amendment position has not been checked. Treat the
+      provision numbers as reliable and the dates as unverified.
+
+  - id: gdpr
+    name: General Data Protection Regulation
+    instrument: "Regulation (EU) 2016/679"
+    type: law
+    binding: true
+    jurisdiction: EU
+    territorial_scope: "'EU' in jurisdictions"
+    subject_matter_scope: "personal_data"   # Engaged only where personal data is processed
+    authority: "Data Protection Commission (Ireland) as lead supervisory authority for the Dublin entity"
+    status: in_force
+    effective: "2018-05"
+    source: null
+    last_verified: null
+    verified_by: null
+    notes: "Art. 22 and Chapter V carry most of the AI-specific weight here."
+
+  - id: colorado_ai_act
+    name: Colorado Artificial Intelligence Act
+    instrument: "SB24-205"
+    type: law
+    binding: true
+    jurisdiction: US-CO
+    territorial_scope: "in_state('CO')"
+    subject_matter_scope: "use_case in ('credit_decisioning', 'employment_screening')"   # Consequential decisions - lending and employment are the two that reach Athena Pay
+    authority: "Colorado Attorney General"
+    status: in_force
+    effective: "2026-02"
+    source: null
+    last_verified: null          # TODO: this statute's effective date has moved before
+    verified_by: null
+    notes: >
+      Reaches Athena Pay through consumer lending and employment decisions
+      affecting Colorado residents. Effective date per course material.
+
+  - id: nyc_ll144
+    name: New York City Local Law 144
+    instrument: "NYC Admin. Code Title 20, Ch. 5, Subch. 25"
+    type: law
+    binding: true
+    jurisdiction: US-NY-NYC
+    territorial_scope: "in_state('NY')"
+    subject_matter_scope: "use_case == 'employment_screening'"   # Automated employment decision tools only
+    authority: "NYC Department of Consumer and Worker Protection"
+    status: in_force
+    effective: "2023-07"
+    source: null
+    last_verified: null
+    verified_by: null
+    notes: >
+      Automated employment decision tools: annual independent bias audit,
+      published results, and candidate notice. Athena Pay is in arrears on the
+      audit for AI-004.
+
+  - id: ecoa
+    name: Equal Credit Opportunity Act
+    instrument: "15 U.S.C. 1691 et seq.; Regulation B, 12 C.F.R. 1002"
+    type: law
+    binding: true
+    jurisdiction: US
+    territorial_scope: "'US' in jurisdictions"
+    subject_matter_scope: "use_case == 'credit_decisioning'"   # Credit transactions only
+    authority: "Consumer Financial Protection Bureau"
+    status: in_force
+    effective: null
+    source: null
+    last_verified: null
+    verified_by: null
+    notes: >
+      Adverse action notice and specific reasons for denial. Also constrains how
+      protected-class data may be collected for fairness testing, which is why
+      the bias-testing method for AI-001 needs counsel sign-off.
+
+  - id: fcra
+    name: Fair Credit Reporting Act
+    instrument: "15 U.S.C. 1681 et seq."
+    type: law
+    binding: true
+    jurisdiction: US
+    territorial_scope: "'US' in jurisdictions"
+    subject_matter_scope: "use_case == 'credit_decisioning'"   # Engaged by use of a consumer report
+    authority: "Consumer Financial Protection Bureau; Federal Trade Commission"
+    status: in_force
+    effective: null
+    source: null
+    last_verified: null
+    verified_by: null
+    notes: "Engaged by the credit bureau pull in AI-001."
+
+  - id: nist_ai_rmf
+    name: NIST AI Risk Management Framework
+    instrument: "NIST AI 100-1"
+    type: voluntary_framework
+    binding: false
+    jurisdiction: US
+    territorial_scope: "'US' in jurisdictions"
+    subject_matter_scope: "True"   # Voluntary; applied across the whole portfolio as the organising vocabulary
+    authority: "National Institute of Standards and Technology"
+    status: in_force
+    effective: "2023-01"
+    source: null
+    last_verified: null
+    verified_by: null
+    notes: >
+      Not law. Used here as the organising vocabulary (GOVERN / MAP / MEASURE /
+      MANAGE) and because US investors and counsel expect alignment to it.
+
+  - id: iso_42001
+    name: "ISO/IEC 42001 - AI management systems"
+    instrument: "ISO/IEC 42001:2023"
+    type: standard
+    binding: false
+    jurisdiction: international
+    territorial_scope: "True"
+    subject_matter_scope: "True"   # Management-system standard; organisation-wide
+    authority: "Accredited certification bodies"
+    status: in_force
+    effective: "2023-12"
+    source: null
+    last_verified: null
+    verified_by: null
+    notes: >
+      Certification is explicitly out of scope for the 90-day program. Clause
+      references are kept so the control set maps cleanly if certification is
+      pursued later.
+
+# ---------------------------------------------------------------- horizon
+# On the radar, deliberately NOT encoded as rules yet. Listed so that adding one
+# is an edit to a known list rather than a discovery. Nothing here is asserted
+# as accurate - each needs verification before it becomes a rule.
+horizon:
+  - id: uk_gdpr
+    name: UK GDPR and Data Protection Act 2018
+    why: "Athena Pay (UK) Ltd, London. Hiring through AI-004 reaches UK candidates."
+    status: not_encoded
+    last_verified: null
+  - id: psd2
+    name: Payment Services Directive 2
+    why: "The Dublin entity is authorised under it; fraud-monitoring obligations interact with AI-002."
+    status: not_encoded
+    last_verified: null
+  - id: eu_ai_act_amendments
+    name: EU AI Act amendments and simplification proposals
+    why: "Enforcement timing for high-risk obligations has been subject to change proposals. Dates in this registry are unverified."
+    status: not_encoded
+    last_verified: null
+  - id: us_state_ai_laws
+    name: Further US state AI statutes
+    why: "Illinois, Texas, California and others legislate in this area. Athena Pay serves 49 states."
+    status: not_encoded
+    last_verified: null
+  - id: kr_ai_framework_act
+    name: Korea AI Framework Act
+    why: "Not currently in scope - no Korean entity or customers. Listed because market entry would make it in scope."
+    status: not_encoded
+    last_verified: null

@@ -20,7 +20,7 @@ owners:
   technical: "Head of Engineering, Payments"
 
 jurisdictions: [US, EU]
-us_states: []
+us_states: ["*"]                  # nationwide - money transmitter licences in 49 states
 affects:
   who: "All customers - every transaction is scored"
   volume_per_day: 4000000
@@ -54,6 +54,9 @@ classification:
   classified_by: null
   classified_at: null
   next_review: null
+  derived_under:
+    classification_rules: "2026-12-06.1"
+    frameworks: "2026-12-06.1"
   status: proposed
 
 governance:

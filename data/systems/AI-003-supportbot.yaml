@@ -21,7 +21,7 @@ owners:
   technical: "Engineering lead (does the actual work)"
 
 jurisdictions: [US, EU]
-us_states: []
+us_states: ["*"]                  # nationwide - money transmitter licences in 49 states
 affects:
   who: "Customers contacting support"
   volume_per_day: 15000
@@ -59,6 +59,9 @@ classification:
   classified_by: null
   classified_at: null
   next_review: null
+  derived_under:
+    classification_rules: "2026-12-06.1"
+    frameworks: "2026-12-06.1"
   status: proposed
 
 # The case that justifies the architecture. A score of 16 sits in the High band,

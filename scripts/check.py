@@ -1,39 +1,42 @@
 #!/usr/bin/env python3
-"""Consistency and rules check for the AI governance data layer.
+"""Consistency, rules, and regulatory-change checks for the data layer.
 
-Run:  python3 scripts/check.py
-      python3 scripts/check.py --obligations AI-004
+    python3 scripts/check.py                       full check
+    python3 scripts/check.py --obligations AI-004  every control and provision binding one system
+    python3 scripts/check.py --reach nyc_ll144     which systems a framework reaches
+    python3 scripts/check.py --snapshot            freeze the current derivation as the baseline
+    python3 scripts/check.py --impact              diff today's derivation against that baseline
 
-What it does, in order:
+Why --snapshot and --impact exist. When a law changes, the rules change, and
+every classification derived under the old rules may now be wrong. That is not
+a data defect, it is a re-review queue, and the two must not look the same:
 
-1. Validates every system record in data/systems/ against schema/system.schema.json.
-2. Derives each system's EU AI Act tier from rules/classification.yaml, with the
-   recorded classification HIDDEN, and compares the derivation to the record.
-   A mismatch means the data and the rules disagree, which is the failure mode a
-   folder of markdown cannot detect.
-3. Runs the gold set in evals/gold/classification.yaml against the rules.
-4. Evaluates rules/controls.yaml applicability per system and reports control
-   coverage.
-5. Checks the markdown artifacts still agree with the data - every system id is
-   present in the inventory, and the tier shown in the risk map matches.
+    record status proposed/reviewed + tier mismatch  ->  data defect   (FAIL)
+    record status approved         + tier mismatch  ->  re-review     (queue)
+    derived_under behind the current rules          ->  stale         (queue)
 
-Exits non-zero if anything fails, so it can gate a commit.
+--snapshot writes the baseline; after editing rules/, --impact names exactly
+which systems and obligations moved. That is the mechanism a regulatory-watch
+agent would drive later: it proposes the rules diff, --impact computes the
+blast radius, a human approves the reclassification.
 
-`test` and `applies_when` expressions are evaluated with no builtins available,
-against a fixed namespace. The rule files are repository content, not input.
+Expressions in rules/ are evaluated with no builtins against a fixed namespace.
+Rule files are repository content, not untrusted input.
 """
 from __future__ import annotations
-import argparse, glob, json, pathlib, re, sys
+import argparse, datetime, glob, json, pathlib, re, sys
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+SNAPSHOT = ROOT / "data/derived-snapshot.yaml"
 FAIL: list[str] = []
 WARN: list[str] = []
+QUEUE: list[str] = []
 
 
 def load(p: str):
     with open(ROOT / p) as f:
-        return yaml.safe_load(f) if p.endswith((".yaml", ".yml")) else json.load(f)
+        return yaml.safe_load(f) if str(p).endswith((".yaml", ".yml")) else json.load(f)
 
 
 def systems() -> list[dict]:
@@ -49,12 +52,18 @@ def systems() -> list[dict]:
 def namespace(s: dict, tier=None) -> dict:
     t = s.get("transfers_out_of_eea") or {}
     a = s.get("affects") or {}
+    states = s.get("us_states") or []
+
+    def in_state(code: str) -> bool:
+        return "*" in states or code in states
+
     return {
         "use_case": s.get("use_case"),
         "build_type": s.get("build_type"),
         "lifecycle_stage": s.get("lifecycle_stage"),
         "jurisdictions": s.get("jurisdictions") or [],
-        "us_states": s.get("us_states") or [],
+        "us_states": states,
+        "in_state": in_state,
         "personal_data": bool(s.get("personal_data")),
         "special_category_data": s.get("special_category_data"),
         "affects_access_to_financial_services": s.get("affects_access_to_financial_services"),
@@ -73,62 +82,97 @@ def predicate(expr: str, ns: dict, where: str) -> bool:
     try:
         return bool(eval(expr, {"__builtins__": {}}, ns))  # noqa: S307 - repo-owned rules
     except Exception as e:
-        FAIL.append(f"{where}: predicate failed to evaluate: {expr!r} ({type(e).__name__}: {e})")
+        FAIL.append(f"{where}: predicate failed: {expr!r} ({type(e).__name__}: {e})")
         return False
 
 
 def derive(s: dict, rules: dict) -> dict:
-    """Derive the tier. The record's own classification is never read here."""
+    """Derive the tier. The record's own classification.tier is never read here."""
     ns = namespace(s)
-
     for r in rules["step3_prohibited"]:
         if predicate(r["test"], ns, f"{s['id']} {r['id']}"):
-            return {"tier": "unacceptable", "step4_match": None,
-                    "provision": r["provision"], "via": "step3", "score": None}
-
+            return {"tier": "unacceptable", "step4_match": None, "provision": r["provision"],
+                    "via": "step3", "score": None}
     for r in rules["step4_high_risk"]:
         if predicate(r["test"], ns, f"{s['id']} {r['id']}"):
-            return {"tier": "high", "step4_match": r["id"],
-                    "provision": r["provision"], "via": "step4", "score": None}
-
+            return {"tier": "high", "step4_match": r["id"], "provision": r["provision"],
+                    "via": "step4", "score": None}
     for r in rules["step_transparency"]:
         if r.get("tier_determinant") and predicate(r["test"], ns, f"{s['id']} {r['id']}"):
-            return {"tier": "limited", "step4_match": None,
-                    "provision": r["provision"], "via": "step_transparency",
-                    "score": ns["score"]}
-
+            return {"tier": "limited", "step4_match": None, "provision": r["provision"],
+                    "via": "step_transparency", "score": ns["score"]}
     if ns["score"] is not None:
         for th in rules["step5_scoring"]["thresholds"]:
             if ns["score"] >= th["min_score"]:
                 return {"tier": th["suggests"], "step4_match": None, "provision": None,
                         "via": "step5", "score": ns["score"]}
-
     return {"tier": None, "step4_match": None, "provision": None,
             "via": "insufficient_information", "score": None}
 
 
 def obligations(s: dict, tier, controls: dict) -> list[dict]:
     ns = namespace(s, tier=tier)
-    out = []
-    for c in controls["controls"]:
-        if c.get("scope") == "organisation":
-            continue
-        if predicate(c.get("applies_when", "False"), ns, f"{s['id']} {c['id']}"):
-            out.append(c)
-    return out
+    return [c for c in controls["controls"]
+            if c.get("scope") != "organisation"
+            and predicate(c.get("applies_when", "False"), ns, f"{s['id']} {c['id']}")]
 
 
-def check_schema(syss: list[dict], schema: dict) -> None:
+def current_versions(rules: dict, controls: dict, registry: dict) -> dict:
+    return {"classification_rules": rules.get("version"),
+            "controls": controls.get("version"),
+            "frameworks": registry.get("version")}
+
+
+# ------------------------------------------------------------------ checks
+def check_schemas(syss: list[dict], registry: dict) -> None:
     try:
         import jsonschema
     except ImportError:
-        WARN.append("jsonschema not installed - structural validation skipped (pip install jsonschema)")
+        WARN.append("jsonschema not installed - structural validation skipped")
         return
+    sys_schema = load("schema/system.schema.json")
+    fw_schema = load("schema/framework.schema.json")
     for s in syss:
         rec = {k: v for k, v in s.items() if not k.startswith("__")}
-        for err in sorted(jsonschema.Draft202012Validator(schema).iter_errors(rec),
+        for err in sorted(jsonschema.Draft202012Validator(sys_schema).iter_errors(rec),
                           key=lambda e: list(e.path)):
             FAIL.append(f"{s['__file']}: schema: {'/'.join(map(str, err.path)) or '(root)'}: {err.message}")
+    for err in jsonschema.Draft202012Validator(fw_schema).iter_errors(registry):
+        FAIL.append(f"rules/frameworks.yaml: schema: {'/'.join(map(str, err.path)) or '(root)'}: {err.message}")
+
+
+def check_registry(controls: dict, rules: dict, registry: dict) -> None:
+    known = {f["id"] for f in registry["frameworks"]}
+    used = set()
+    for c in controls["controls"]:
+        for r in c.get("refs") or []:
+            used.add(r["framework"])
+    for fid in sorted(used - known):
+        FAIL.append(f"rules/controls.yaml: framework id {fid!r} is not in the registry - "
+                    f"a typo here is a silent compliance gap")
+    for fid in sorted(known - used):
+        WARN.append(f"framework {fid!r} is registered but no control references it")
+
+    policy = registry["verification_policy"]["max_age_days"]
+    never, stale = [], []
+    today = datetime.date.today()
+    for f in registry["frameworks"]:
+        lv = f.get("last_verified")
+        if not lv:
+            never.append(f["id"]); continue
+        try:
+            age = (today - datetime.date.fromisoformat(str(lv))).days
+        except ValueError:
+            FAIL.append(f"rules/frameworks.yaml: {f['id']}: last_verified {lv!r} is not an ISO date"); continue
+        if age > policy:
+            stale.append(f"{f['id']} ({age}d)")
+    if never:
+        WARN.append(f"{len(never)} framework(s) never verified against a primary source: {', '.join(never)}")
+    if stale:
+        WARN.append(f"framework(s) past the {policy}-day verification policy: {', '.join(stale)}")
+
+    if rules.get("framework") not in known:
+        FAIL.append(f"rules/classification.yaml: framework {rules.get('framework')!r} not in the registry")
 
 
 def check_docs(syss: list[dict]) -> None:
@@ -140,58 +184,184 @@ def check_docs(syss: list[dict]) -> None:
         tier = (s.get("classification") or {}).get("tier")
         if not tier:
             continue
-        lines = [l for l in rmap.splitlines() if s["name"] in l and l.strip().startswith("|")]
-        if not lines:
-            FAIL.append(f"docs: {s['name']} has tier {tier} in data/ but no row in artifacts/01-risk-map.md")
-        elif not any(tier.upper() in l.upper() for l in lines):
+        rows = [l for l in rmap.splitlines() if s["name"] in l and l.strip().startswith("|")]
+        if not rows:
+            FAIL.append(f"docs: {s['name']} is {tier} in data/ but has no row in artifacts/01-risk-map.md")
+        elif not any(tier.upper() in l.upper() for l in rows):
             FAIL.append(f"docs: {s['name']} is {tier} in data/ but the risk map rows do not say so")
     for found in set(re.findall(r"\bAI-\d{3}\b", inv)):
         if found not in {s["id"] for s in syss}:
             FAIL.append(f"docs: inventory mentions {found}, which has no record in data/systems/")
 
 
+# ------------------------------------------------------------------ modes
+def mode_obligations(sid, syss, rules, controls) -> int:
+    s = next((x for x in syss if x["id"] == sid), None)
+    if not s:
+        print(f"no such system: {sid}", file=sys.stderr); return 2
+    d = derive(s, rules)
+    prov = f", {d['provision']}" if d["provision"] else ""
+    print(f"\n{s['id']} {s['name']}  ->  tier: {d['tier']}  (via {d['via']}{prov})\n")
+    g = s.get("governance") or {}
+    impl, part = set(g.get("controls_implemented") or []), set(g.get("controls_partial") or [])
+    for c in obligations(s, d["tier"], controls):
+        mark = "[x]" if c["id"] in impl else "[~]" if c["id"] in part else "[ ]"
+        print(f"  {mark} {c['id']}  {c['name']}")
+        for r in c["refs"]:
+            extra = f"  (if {r['applies_if']})" if r.get("applies_if") else ""
+            print(f"         {r['framework']}: {r['provision']}{extra}")
+    print()
+    return 0
+
+
+def mode_reach(fid, syss, registry) -> int:
+    f = next((x for x in registry["frameworks"] if x["id"] == fid), None)
+    if not f:
+        ids = ", ".join(x["id"] for x in registry["frameworks"])
+        print(f"no such framework: {fid}\nregistered: {ids}", file=sys.stderr); return 2
+    print(f"\n{f['id']}  {f['name']}")
+    print(f"  instrument : {f.get('instrument')}")
+    print(f"  type       : {f['type']} ({'binding' if f['binding'] else 'not binding'})")
+    print(f"  authority  : {f.get('authority')}")
+    print(f"  territory  : {f['territorial_scope']}")
+    print(f"  subject    : {f.get('subject_matter_scope', 'True')}")
+    print(f"  verified   : {f.get('last_verified') or 'NEVER - not checked against a primary source'}\n")
+    for s in syss:
+        ns = namespace(s)
+        terr = predicate(f["territorial_scope"], ns, f"{f['id']} territory")
+        subj = predicate(f.get("subject_matter_scope", "True"), ns, f"{f['id']} subject")
+        if terr and subj:
+            verdict, why = "REACHES     ", ""
+        elif terr:
+            verdict, why = "out of scope", "  (in territory; the law does not govern this use case)"
+        elif subj:
+            verdict, why = "out of scope", "  (governed use case; outside this territory)"
+        else:
+            verdict, why = "out of scope", ""
+        print(f"  {verdict} {s['id']} {s['name']}{why}")
+    print()
+    return 0
+
+
+def mode_snapshot(syss, rules, controls, registry) -> int:
+    snap = {
+        "generated": datetime.date.today().isoformat(),
+        "note": "Baseline for scripts/check.py --impact. Regenerate deliberately, "
+                "after a rules change has been reviewed - not as part of a routine check.",
+        "versions": current_versions(rules, controls, registry),
+        "systems": {},
+    }
+    for s in syss:
+        d = derive(s, rules)
+        snap["systems"][s["id"]] = {
+            "name": s["name"], "tier": d["tier"], "provision": d["provision"],
+            "step4_match": d["step4_match"],
+            "obligations": sorted(c["id"] for c in obligations(s, d["tier"], controls)),
+        }
+    with open(SNAPSHOT, "w") as f:
+        yaml.safe_dump(snap, f, sort_keys=False, default_flow_style=False, width=100)
+    print(f"baseline written: {SNAPSHOT.relative_to(ROOT)}")
+    print(f"versions: {snap['versions']}")
+    return 0
+
+
+def mode_impact(syss, rules, controls, registry) -> int:
+    if not SNAPSHOT.exists():
+        print("no baseline yet - run: python3 scripts/check.py --snapshot", file=sys.stderr)
+        return 2
+    snap = yaml.safe_load(SNAPSHOT.read_text())
+    now = current_versions(rules, controls, registry)
+    print(f"\nbaseline {snap['generated']}  versions {snap['versions']}")
+    print(f"current                 versions {now}")
+    if snap["versions"] == now:
+        print("\nrules unchanged since the baseline.")
+    changes = 0
+    for s in syss:
+        before = snap["systems"].get(s["id"])
+        d = derive(s, rules)
+        obl = sorted(c["id"] for c in obligations(s, d["tier"], controls))
+        if before is None:
+            print(f"\n  NEW       {s['id']} {s['name']}  ->  {d['tier']}  ({len(obl)} obligations)")
+            changes += 1
+            continue
+        lines = []
+        if before["tier"] != d["tier"]:
+            lines.append(f"tier {before['tier']} -> {d['tier']}")
+        if before.get("provision") != d["provision"]:
+            lines.append(f"basis {before.get('provision')} -> {d['provision']}")
+        added = [c for c in obl if c not in before["obligations"]]
+        removed = [c for c in before["obligations"] if c not in obl]
+        if added:
+            lines.append("obligations added: " + ", ".join(added))
+        if removed:
+            lines.append("obligations removed: " + ", ".join(removed))
+        if lines:
+            changes += 1
+            status = (s.get("classification") or {}).get("status")
+            flag = "RE-REVIEW" if status == "approved" else "CHANGED  "
+            print(f"\n  {flag} {s['id']} {s['name']}")
+            for l in lines:
+                print(f"            {l}")
+            if status == "approved":
+                print("            an approved classification moved - a human must re-approve it")
+    for s in syss:
+        du = (s.get("classification") or {}).get("derived_under") or {}
+        if du and (du.get("classification_rules") != now["classification_rules"]
+                   or du.get("frameworks") != now["frameworks"]):
+            print(f"\n  STALE     {s['id']} {s['name']}  derived_under {du} is behind {now}")
+            changes += 1
+    print(f"\n{changes} system(s) affected\n")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--obligations", metavar="AI-00N", help="print the obligation list for one system")
+    ap.add_argument("--obligations", metavar="AI-00N")
+    ap.add_argument("--reach", metavar="FRAMEWORK_ID")
+    ap.add_argument("--snapshot", action="store_true")
+    ap.add_argument("--impact", action="store_true")
     args = ap.parse_args()
 
     rules = load("rules/classification.yaml")
     controls = load("rules/controls.yaml")
-    schema = load("schema/system.schema.json")
+    registry = load("rules/frameworks.yaml")
     syss = systems()
 
     if args.obligations:
-        s = next((x for x in syss if x["id"] == args.obligations), None)
-        if not s:
-            print(f"no such system: {args.obligations}", file=sys.stderr)
-            return 2
-        d = derive(s, rules)
-        print(f"\n{s['id']} {s['name']}  ->  tier: {d['tier']}  (via {d['via']}"
-              f"{', ' + d['provision'] if d['provision'] else ''})\n")
-        impl = set((s.get("governance") or {}).get("controls_implemented") or [])
-        part = set((s.get("governance") or {}).get("controls_partial") or [])
-        for c in obligations(s, d["tier"], controls):
-            mark = "[x]" if c["id"] in impl else "[~]" if c["id"] in part else "[ ]"
-            print(f"  {mark} {c['id']}  {c['name']}")
-            for r in c["refs"]:
-                extra = f"  (if {r['applies_if']})" if r.get("applies_if") else ""
-                print(f"         {r['framework']}: {r['provision']}{extra}")
-        print()
-        return 0
+        return mode_obligations(args.obligations, syss, rules, controls)
+    if args.reach:
+        return mode_reach(args.reach, syss, registry)
+    if args.snapshot:
+        return mode_snapshot(syss, rules, controls, registry)
+    if args.impact:
+        return mode_impact(syss, rules, controls, registry)
 
-    print(f"{len(syss)} system records\n")
-    check_schema(syss, schema)
+    now = current_versions(rules, controls, registry)
+    print(f"{len(syss)} system records | rules {now}\n")
+    check_schemas(syss, registry)
+    check_registry(controls, rules, registry)
 
-    print("tier derivation (recorded classification hidden from the rules)")
+    print("tier derivation (the record's own classification is hidden from the rules)")
     for s in syss:
         d = derive(s, rules)
-        rec = (s.get("classification") or {}).get("tier")
+        cls = s.get("classification") or {}
+        rec, status = cls.get("tier"), cls.get("status")
         ok = d["tier"] == rec
         if not ok:
-            FAIL.append(f"{s['id']}: rules derive {d['tier']!r} but the record says {rec!r}")
-        rm = (s.get("classification") or {}).get("step4_match")
+            msg = (f"{s['id']}: rules derive {d['tier']!r}, record says {rec!r}")
+            if status == "approved":
+                QUEUE.append(msg + " - approved classification, needs human re-review (--impact)")
+            else:
+                FAIL.append(msg + f" - record is {status}, so this is a data defect")
+        rm = cls.get("step4_match")
         if d["step4_match"] != rm:
             FAIL.append(f"{s['id']}: rules derive step4_match {d['step4_match']!r}, record says {rm!r}")
+        du = cls.get("derived_under") or {}
+        if du and (du.get("classification_rules") != now["classification_rules"]
+                   or du.get("frameworks") != now["frameworks"]):
+            QUEUE.append(f"{s['id']}: derived under {du}, rules are now "
+                         f"{{'classification_rules': {now['classification_rules']!r}, "
+                         f"'frameworks': {now['frameworks']!r}}} - re-derive and re-approve")
         print(f"  {'OK ' if ok else 'XX '} {s['id']} {s['name']:<22} {str(d['tier']):<12} via {d['via']}")
 
     gold = load("evals/gold/classification.yaml")
@@ -199,8 +369,7 @@ def main() -> int:
     for case in gold["cases"]:
         s = next((x for x in syss if x["id"] == case["system"]), None)
         if not s:
-            FAIL.append(f"{case['id']}: no record for {case['system']}")
-            continue
+            FAIL.append(f"{case['id']}: no record for {case['system']}"); continue
         d = derive(s, rules)
         problems = []
         if d["tier"] != case["expected_tier"]:
@@ -213,25 +382,24 @@ def main() -> int:
             problems.append(f"score {d['score']!r} != {case['expected_score']!r}")
         if problems:
             FAIL.append(f"{case['id']} ({case['system']}): " + "; ".join(problems))
-        print(f"  {'PASS' if not problems else 'FAIL'} {case['id']}  {case['system']}  "
-              f"{case['expected_tier']}")
+        print(f"  {'PASS' if not problems else 'FAIL'} {case['id']}  {case['system']}  {case['expected_tier']}")
 
     print("\ncontrol coverage")
     for s in syss:
         d = derive(s, rules)
-        obl = obligations(s, d["tier"], controls)
-        impl = set((s.get("governance") or {}).get("controls_implemented") or [])
-        part = set((s.get("governance") or {}).get("controls_partial") or [])
-        ids = {c["id"] for c in obl}
+        obl = {c["id"] for c in obligations(s, d["tier"], controls)}
+        g = s.get("governance") or {}
+        impl, part = set(g.get("controls_implemented") or []), set(g.get("controls_partial") or [])
         for cid in impl | part:
-            if cid not in ids:
+            if cid not in obl:
                 WARN.append(f"{s['id']}: control {cid} recorded but not applicable by the rules")
-        print(f"  {s['id']} {s['name']:<22} {len(impl)} implemented, {len(part)} partial, "
-              f"of {len(ids)} applicable")
+        print(f"  {s['id']} {s['name']:<22} {len(impl)} implemented, {len(part)} partial, of {len(obl)} applicable")
 
     check_docs(syss)
 
     print()
+    for q in QUEUE:
+        print(f"QUEUE {q}")
     for w in WARN:
         print(f"WARN  {w}")
     for f in FAIL:
@@ -239,7 +407,7 @@ def main() -> int:
     if FAIL:
         print(f"\n{len(FAIL)} failure(s)")
         return 1
-    print(f"all checks passed ({len(WARN)} warning(s))")
+    print(f"\nall checks passed ({len(QUEUE)} queued for review, {len(WARN)} warning(s))")
     return 0
 
 
