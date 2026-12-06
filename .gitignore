@@ -1,0 +1,78 @@
+# ==========================================
+# AI Governance Resources (reference files)
+# ==========================================
+AI Governance Resources/
+
+# ==========================================
+# macOS
+# ==========================================
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# ==========================================
+# Windows
+# ==========================================
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ==========================================
+# Office & PDF documents (drafts/exports)
+# ==========================================
+*.tmp
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# ==========================================
+# Node.js (if any scripts are added later)
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.pnp.*
+
+# ==========================================
+# Python (if any scripts are added later)
+# ==========================================
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# ==========================================
+# Environment & secrets
+# ==========================================
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+secrets/
+
+# ==========================================
+# Editor & IDE
+# ==========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ==========================================
+# Logs & temp files
+# ==========================================
+*.log
+*.cache
+.cache/
+tmp/
+temp/
