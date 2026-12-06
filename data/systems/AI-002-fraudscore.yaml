@@ -1,0 +1,83 @@
+id: AI-002
+name: FraudScore
+version: null                     # vendor-managed, not disclosed
+purpose: >
+  Scores every transaction in real time for fraud likelihood. Confidence scores
+  feed a rules engine that may block, flag, or pass the transaction.
+lifecycle_stage: production
+build_type: bought
+use_case: fraud_detection
+vendor:
+  name: "Sentrel Defense"         # fictional name; see README disclaimer
+  country: US
+  contract: "Signed 2022, three-year term, auto-renews. Generic US-style DPA, no EU SCCs."
+  auto_renews: true
+  audit_rights: false
+  annual_cost_usd: 380000
+
+owners:
+  business: null                  # TODO: procured by Finance, no business owner named
+  technical: "Head of Engineering, Payments"
+
+jurisdictions: [US, EU]
+us_states: []
+affects:
+  who: "All customers - every transaction is scored"
+  volume_per_day: 4000000
+  volume_note: "US and EU combined"
+  vulnerable_groups: null
+
+data_categories:
+  - transaction_metadata
+  - customer_id
+  - behavioural_signals
+  - device_and_geography
+personal_data: true
+special_category_data: false
+transfers_out_of_eea:
+  occurs: true
+  destination: "Vendor's US data centres"
+  mechanism: none                  # no SCCs at all for this flow
+  tia_status: missing
+affects_access_to_financial_services: true
+
+classification:
+  tier: high
+  basis:
+    framework: eu_ai_act
+    provision: "Annex III, point 5(c)"
+    label: "Access to and enjoyment of essential private services"
+    source: null
+  step4_match: annex3_5c
+  step5: null
+  controls_posture: tier_appropriate
+  classified_by: null
+  classified_at: null
+  next_review: null
+  status: proposed
+
+governance:
+  model_card: null                 # open action
+  model_card_status: missing
+  controls_implemented: []
+  controls_partial: []
+  last_review: null
+  audit_log: none
+  log_retention: null
+  raci_signed: false
+
+open_incidents: []
+known_gaps:
+  - "EU personal data to US with no SCCs and no TIA - likely GDPR Chapter V violation, not escalated"
+  - "Processor terms do not meet GDPR Art. 28"
+  - "No audit rights - no vendor claim can be verified"
+  - "Contract auto-renews; renewal is the only moment with leverage"
+  - "Model internals undisclosed - bias can only be tested on outcomes"
+  - "Only vendor documentation is a SOC 2 Type II dated 2023"
+
+record:
+  status: proposed
+  source: "reference/company-brief.md section 5.2"
+  asserted_by: null
+  asserted_at: null
+  approved_by: null

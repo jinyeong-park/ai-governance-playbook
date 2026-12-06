@@ -1,0 +1,265 @@
+# Control set, with machine-evaluable applicability.
+#
+# The markdown crosswalk is a table a human reads. This file is the same
+# control set as rules, so registering a system produces its obligation list
+# instead of someone remembering to look it up. A hardcoded list of system
+# names rots the moment a sixth system appears; a predicate does not.
+#
+# `applies_when` is evaluated against the flattened system record (see
+# scripts/check.py for the exposed variables). scope: organisation means the
+# control is not per-system and applies_when is ignored.
+
+variables_available:
+  - use_case
+  - build_type
+  - lifecycle_stage
+  - jurisdictions          # list: US, EU, UK
+  - us_states              # list
+  - personal_data
+  - special_category_data
+  - affects_access_to_financial_services
+  - gates_merges
+  - has_vendor
+  - transfers_out_of_eea_occurs
+  - transfer_mechanism     # sccs | adequacy | bcrs | derogation | none | None
+  - tia_status             # current | stale | missing | None
+  - tier                   # derived by rules/classification.yaml, not read from the record
+  - score                  # step 5 score, or None
+  - volume_per_day
+
+controls:
+  # ---------------------------------------------------- A. Govern
+  - id: AG-01
+    name: Named owner per AI system, business and technical split, one A per decision
+    scope: system
+    applies_when: "True"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 26" }
+      - { framework: gdpr, provision: "Art. 24" }
+      - { framework: nist_ai_rmf, provision: "GOVERN 2" }
+      - { framework: iso_42001, provision: "Cl. 5.3" }
+    evidence: artifacts/08-raci-matrix.md
+
+  - id: AG-02
+    name: AI Governance Council with documented decision rights, quorum, and decision log
+    scope: organisation
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 26" }
+      - { framework: nist_ai_rmf, provision: "GOVERN 1" }
+      - { framework: iso_42001, provision: "Cl. 5.1, 9.3" }
+    evidence: artifacts/09-council-terms-of-reference.md
+
+  - id: AG-03
+    name: AI acceptable use policy, acknowledged by all staff
+    scope: organisation
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 4 (AI literacy)" }
+      - { framework: nist_ai_rmf, provision: "GOVERN 3, 4" }
+      - { framework: iso_42001, provision: "Cl. 7.2, A.2" }
+    evidence: artifacts/04-acceptable-use-policy.md
+
+  - id: AG-04
+    name: AI procurement gate - no AI tool without intake and review
+    scope: system
+    applies_when: "build_type in ('bought', 'embedded_saas', 'shadow_it')"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 25" }
+      - { framework: gdpr, provision: "Art. 28" }
+      - { framework: iso_42001, provision: "A.10" }
+    evidence: null
+
+  - id: AG-05
+    name: Quarterly inventory review and shadow-IT discovery sweep
+    scope: organisation
+    refs:
+      - { framework: gdpr, provision: "Art. 30" }
+      - { framework: nist_ai_rmf, provision: "MAP 1" }
+      - { framework: iso_42001, provision: "Cl. 9.1" }
+    evidence: artifacts/02-ai-inventory.md
+
+  # ---------------------------------------------------- B. Map
+  - id: AM-01
+    name: Risk classification at intake and on material change, by the documented method
+    scope: system
+    applies_when: "True"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 6 + Annex III" }
+      - { framework: nist_ai_rmf, provision: "MAP 1, 2" }
+      - { framework: colorado_ai_act, provision: "high-risk determination" }
+    evidence: artifacts/01-risk-map.md
+
+  - id: AM-02
+    name: Model card per system, reviewed annually
+    scope: system
+    applies_when: "True"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 11 + Annex IV" }
+      - { framework: gdpr, provision: "Art. 30" }
+      - { framework: iso_42001, provision: "A.6" }
+    evidence: artifacts/02-model-card-creditdecision.md
+
+  - id: AM-03
+    name: Data provenance and purpose record for training and inference data
+    scope: system
+    applies_when: "build_type == 'built_in_house' or use_case == 'customer_service_genai'"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 10" }
+      - { framework: gdpr, provision: "Art. 5(1)(b), Art. 6" }
+      - { framework: iso_42001, provision: "A.7" }
+    evidence: null
+
+  - id: AM-04
+    name: DPIA where profiling or automated decisions are involved
+    scope: system
+    applies_when: "personal_data and tier == 'high'"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 27 (FRIA, where applicable)" }
+      - { framework: gdpr, provision: "Art. 35" }
+      - { framework: colorado_ai_act, provision: "impact assessment" }
+    evidence: null
+
+  # ---------------------------------------------------- C. Measure
+  - id: AT-01
+    name: Pre-deployment accuracy and robustness testing against defined thresholds
+    scope: system
+    applies_when: "True"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 15" }
+      - { framework: nist_ai_rmf, provision: "MEASURE 2" }
+    evidence: null
+
+  - id: AT-02
+    name: Bias and disparate-impact testing, at least annually
+    scope: system
+    applies_when: "tier == 'high' and use_case in ('credit_decisioning', 'employment_screening')"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 10(2)(f), Art. 15" }
+      - { framework: gdpr, provision: "Art. 5(1)(a) fairness" }
+      - { framework: nyc_ll144, provision: "independent annual bias audit, published" }
+      - { framework: colorado_ai_act, provision: "algorithmic discrimination" }
+    evidence: null
+
+  - id: AT-03
+    name: Output validation for generative systems - structure, claims, prohibited content
+    scope: system
+    applies_when: "use_case in ('customer_service_genai', 'marketing_content_generation')"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 50" }
+      - { framework: nist_ai_rmf, provision: "MEASURE 2, MANAGE 2" }
+    evidence: artifacts/05-genai-controls-supportbot.md
+
+  - id: AT-04
+    name: Input scanning for PII before third-party transmission
+    scope: system
+    applies_when: "personal_data and use_case in ('customer_service_genai', 'marketing_content_generation')"
+    refs:
+      - { framework: gdpr, provision: "Art. 5(1)(c), Art. 32" }
+      - { framework: nist_ai_rmf, provision: "MANAGE 2" }
+    evidence: artifacts/05-genai-controls-supportbot.md
+
+  - id: AT-05
+    name: Audit logging with defined retention, sufficient to reconstruct a decision
+    scope: system
+    applies_when: "True"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 12, Art. 19" }
+      - { framework: gdpr, provision: "Art. 5(2), Art. 30" }
+      - { framework: iso_42001, provision: "A.6.2, A.9" }
+    evidence: null
+
+  - id: AT-06
+    name: Drift and performance monitoring with alert thresholds
+    scope: system
+    applies_when: "tier == 'high' and build_type in ('built_in_house', 'bought')"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 72 (post-market monitoring)" }
+      - { framework: nist_ai_rmf, provision: "MEASURE 2, MANAGE 4" }
+    evidence: null
+
+  - id: AT-07
+    name: Cost ceiling and spend alert for metered AI services
+    scope: system
+    applies_when: "use_case in ('customer_service_genai', 'marketing_content_generation', 'code_review_assistant')"
+    refs:
+      - { framework: nist_ai_rmf, provision: "MANAGE 1" }
+      - { framework: iso_42001, provision: "Cl. 8.1" }
+    evidence: artifacts/05-genai-controls-supportbot.md
+
+  # ---------------------------------------------------- D. Manage
+  - id: AN-01
+    name: Disclosure that the user is interacting with AI
+    scope: system
+    applies_when: "use_case == 'customer_service_genai'"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 50(1)" }
+      - { framework: gdpr, provision: "Art. 13, 14" }
+      - { framework: colorado_ai_act, provision: "consumer disclosure" }
+    evidence: artifacts/05-genai-controls-supportbot.md
+
+  - id: AN-02
+    name: Disclosure to candidates that AI is used in screening
+    scope: system
+    applies_when: "use_case == 'employment_screening'"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 26(7)" }
+      - { framework: gdpr, provision: "Art. 13, 14, Art. 22(3)" }
+      - { framework: nyc_ll144, provision: "10 business days' notice", applies_if: "'NY' in us_states" }
+    evidence: null
+
+  - id: AN-03
+    name: Meaningful human review of adverse automated decisions, with authority to overturn
+    scope: system
+    applies_when: "use_case in ('credit_decisioning', 'employment_screening')"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 14" }
+      - { framework: gdpr, provision: "Art. 22" }
+      - { framework: colorado_ai_act, provision: "right to appeal" }
+    evidence: null
+
+  - id: AN-04
+    name: Explanation and adverse action notice to the affected person
+    scope: system
+    applies_when: "use_case == 'credit_decisioning'"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 86" }
+      - { framework: gdpr, provision: "Art. 15, 22(3)" }
+      - { framework: ecoa_fcra, provision: "adverse action notice" }
+    evidence: null
+
+  - id: AN-05
+    name: AI incident response runbook, tested by tabletop
+    scope: organisation
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 73 (serious incident reporting)" }
+      - { framework: gdpr, provision: "Art. 33, 34" }
+      - { framework: iso_42001, provision: "Cl. 10, A.9" }
+    evidence: artifacts/04-incident-runbook.md
+
+  - id: AN-06
+    name: Vendor due diligence - audit rights, model documentation, subprocessors
+    scope: system
+    applies_when: "has_vendor"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 25" }
+      - { framework: gdpr, provision: "Art. 28" }
+      - { framework: iso_42001, provision: "A.10" }
+    evidence: artifacts/03-risk-assessment-fraudscore.md
+
+  - id: AN-07
+    name: Cross-border transfer mechanism - current SCCs plus Transfer Impact Assessment
+    scope: system
+    applies_when: "transfers_out_of_eea_occurs and 'EU' in jurisdictions"
+    refs:
+      - { framework: gdpr, provision: "Ch. V (Art. 44-49)" }
+      - { framework: iso_42001, provision: "A.7" }
+    evidence: artifacts/03-risk-assessment-fraudscore.md
+
+  - id: AN-08
+    name: Decommission and rollback path per system
+    scope: system
+    applies_when: "True"
+    refs:
+      - { framework: eu_ai_act, provision: "Art. 20" }
+      - { framework: gdpr, provision: "Art. 17" }
+      - { framework: iso_42001, provision: "Cl. 8.1" }
+    evidence: null

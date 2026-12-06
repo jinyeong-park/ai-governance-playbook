@@ -114,8 +114,49 @@ Accountability comes first because a risk register with no owner is a list, and 
 | [artifacts/07-governance-scorecard.md](artifacts/07-governance-scorecard.md) | 5 systems × 6 pillars, with sequenced remediation | Board | Draft |
 | [artifacts/08-raci-matrix.md](artifacts/08-raci-matrix.md) | Decision rights — seven decisions, one named owner each | System owners, exec | Draft |
 | [artifacts/09-council-terms-of-reference.md](artifacts/09-council-terms-of-reference.md) | Governance Council: membership, decision rights, quorum, decision log | Exec, board | Draft |
+| [schema/system.schema.json](schema/system.schema.json) | The AI system record, as a schema | Anything that reads the data | Working |
+| [data/systems/](data/systems) | Six system records — **the source of truth** | Everything else | Working |
+| [rules/classification.yaml](rules/classification.yaml) | EU AI Act classification as executable rules | The checker, a future agent | Working |
+| [rules/controls.yaml](rules/controls.yaml) | 24 controls with machine-evaluable applicability | The checker, a future agent | Working |
+| [evals/gold/classification.yaml](evals/gold/classification.yaml) | Gold set — 5 labelled classification cases | Measuring any classifier | Working |
+| [decisions.log.yaml](decisions.log.yaml) | Append-only log of decisions, rationale, and dissent | Auditors, the next governance lead | Working |
+| [scripts/check.py](scripts/check.py) | Validates the data, re-derives every tier, runs the gold set, checks the docs still agree | CI, pre-commit | Working |
 
 ---
+
+## The data layer
+
+The markdown above is what a person reads. The records under `data/` are what the program actually runs on, because prose cannot be queried, validated, or evaluated — and this playbook is the foundation for an agentic version of the same program.
+
+The split that makes that defensible:
+
+```
+LLM        →  extract facts from a system description into a system record
+rules      →  decide the tier, deterministically and reproducibly
+LLM        →  write the reasoning in prose
+human      →  promote the record from proposed to approved
+```
+
+A model asked to classify a system guesses a tier. The rules do not, and the gold set proves it:
+
+| Case | System | Expected | What it tests |
+|---|---|---|---|
+| gold-001 | CreditDecision | high · Annex III 5(b) | Baseline Annex III match |
+| gold-002 | FraudScore | high · Annex III 5(c) | 5(c) vs 5(b) — "fintech ⇒ 5(b)" fails here |
+| **gold-003** | **SupportBot** | **limited · Art. 50(1), score 16** | **Scores 16, which the grid calls High. Step 4 found no Annex III match, so the tier holds and the controls move instead. An LLM says High.** |
+| gold-004 | CVScreen | high · Annex III 4(a) | Multi-jurisdiction obligations (US, EU, UK, NY) |
+| gold-005 | CopyGen | minimal · score 6 | Tier is not priority — still four remediation items |
+
+```bash
+python3 scripts/check.py                      # validate, re-derive every tier, run the gold set
+python3 scripts/check.py --obligations AI-004 # every control and provision that binds one system
+```
+
+The checker re-derives each tier from the rules with the recorded classification hidden, so the data and the rules cannot drift apart silently. It also checks that the markdown still agrees with the data — it has already caught one citation imprecision (`Art. 50` where `Art. 50(1)` was meant). Current state: 6 records, 6 tiers reproduced, 5/5 gold cases passing, 0 inconsistencies.
+
+Two design notes worth stating. `applies_when` predicates mean registering a system *produces* its obligation list instead of someone remembering to look it up — a hardcoded list of system names rots the moment a sixth system appears. And every record carries `status: proposed | reviewed | approved`: a governance agent may propose, only a human approves. A governance system that self-approves is a contradiction.
+
+<!-- TODO: the governance agent, once it exists, is itself an AI system and belongs in data/systems/ as AI-007. -->
 
 ## Maturity: baseline → target
 

@@ -1,0 +1,42 @@
+# Append-only decision log.
+#
+# Never edit or delete an entry. A superseding decision gets a new id and names
+# the one it replaces. This file is the audit trail of judgement under
+# uncertainty - the thing a regulator asks for and the thing a governance agent
+# can never generate on its own, because it records choices, not facts.
+#
+# Also the training and evaluation corpus for what good governance judgement
+# looks like in this organisation.
+
+decisions:
+  - id: D-001
+    date: null                     # TODO: set when taken to the Council
+    subject: AI-003
+    decision: >
+      SupportBot is classified LIMITED risk under Art. 50 and will carry
+      high-risk-equivalent controls (AT-03, AT-04, AT-05, AT-07, AN-01).
+    rationale: >
+      Step 4 found no Annex III match, so the tier is Limited. Step 5 scored 16,
+      which sits in the High band, and the March incident shows the exposure is
+      real. Reclassifying would mean letting a score override the Annex III
+      test, which would make every future classification negotiable.
+      Classification tracks the law; controls track exposure.
+    alternatives_considered:
+      - "Reclassify as High risk - rejected: breaks the method"
+      - "Apply tier-appropriate controls only - rejected: the incident already happened"
+    cost: >
+      Engineering work on a system Product does not want slowed, plus latency on
+      a conversion-sensitive surface. <!-- TODO: quantify the latency budget -->
+    decided_by: null               # TODO
+    consulted: []                  # TODO: Head of Product, CTO
+    dissent: null                  # TODO: record it if Product objects - a log of
+                                   # unanimous decisions is a log nobody trusts
+    status: proposed
+    supersedes: null
+    review: null
+
+  # TODO: the decisions still open, each of which becomes an entry here
+  #   - CVScreen: pause the tool, or commission the bias audit and keep running
+  #   - FraudScore: sequence first over CreditDecision, and the walk-away position
+  #   - CreditDecision: where the A sits - Product or Compliance
+  #   - Whether EU customers need a separate model or separate thresholds

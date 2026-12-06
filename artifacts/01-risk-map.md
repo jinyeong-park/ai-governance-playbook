@@ -60,7 +60,7 @@ EU AI Act — Regulation (EU) 2024/1689, in force August 2024. Four tiers:
 | CreditDecision | **HIGH** | Annex III, point 5(b) — creditworthiness of natural persons | n/a (step 4 match) | MEASURE (bias), MANAGE (oversight) | Consequential decision — lending | n/a | 3rd |
 | FraudScore | **HIGH** | Annex III, point 5(c) — access to essential financial services | n/a (step 4 match) | GOVERN 6 (third party), MAP 4 | <!-- TODO --> | n/a | **1st** |
 | CVScreen | **HIGH** | Annex III, point 4(a) — employment, recruitment, selection | n/a (step 4 match) | MEASURE 2.11 (bias) | Consequential decision — employment | **In arrears** — annual independent bias audit + candidate notice | 2nd |
-| SupportBot | **LIMITED** | Art. 50 — direct user interaction. No Annex III match. | **16** (severity 4 × likelihood 4) | MANAGE 4 (disclosure) | <!-- TODO --> | n/a | 4th |
+| SupportBot | **LIMITED** | Art. 50(1) — direct user interaction. No Annex III match. | **16** (severity 4 × likelihood 4) | MANAGE 4 (disclosure) | <!-- TODO --> | n/a | 4th |
 | CopyGen | **MINIMAL** | No Annex III category | **6** (severity 3 × likelihood 2) | GOVERN 3 (policy), GOVERN 6 (procurement) | n/a | n/a | 5th |
 
 **Tier counts:** 3 HIGH · 1 LIMITED · 1 MINIMAL. None had been formally classified before this exercise.

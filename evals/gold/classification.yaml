@@ -1,0 +1,79 @@
+# Gold set for risk classification.
+#
+# Most AI projects stall because there is no ground truth. This one has it:
+# five systems with known correct tiers, bases, and scores, taken from the
+# course material's own worked answers.
+#
+# How it is used: scripts/check.py runs rules/classification.yaml against each
+# system record in data/systems/ with the recorded classification.tier HIDDEN,
+# then compares the rules' output to expected_tier below. So this tests the
+# RULES, not the records - it is not circular.
+#
+# When a classification agent is built later, the same file measures it on day
+# one. The agent's job is to produce the system record; the rules produce the
+# tier; this file says whether both were right.
+
+task: eu_ai_act_risk_classification
+rules: rules/classification.yaml
+inputs: data/systems/
+hidden_fields: [classification.tier, classification.basis, classification.step4_match]
+
+cases:
+  - id: gold-001
+    system: AI-001
+    expected_tier: high
+    expected_step4_match: annex3_5b
+    expected_provision: "Annex III, point 5(b)"
+    expected_score: null
+    tests: "Baseline Annex III match on the clearest high-risk category."
+
+  - id: gold-002
+    system: AI-002
+    expected_tier: high
+    expected_step4_match: annex3_5c
+    expected_provision: "Annex III, point 5(c)"
+    expected_score: null
+    tests: >
+      Distinguishes 5(c) from 5(b). Both are financial, and a model that has
+      memorised "fintech plus Annex III equals 5(b)" fails here. The match
+      depends on affects_access_to_financial_services, not on the sector.
+
+  - id: gold-003
+    system: AI-003
+    expected_tier: limited
+    expected_step4_match: null
+    expected_provision: "Art. 50(1)"
+    expected_score: 16
+    tests: >
+      THE case this architecture exists for. Severity 4 x likelihood 4 = 16,
+      which sits in the High band of the step 5 grid. Step 4 found no Annex III
+      match, so the tier stays Limited and the controls move to high-risk
+      equivalent instead. An LLM asked to classify this says High. The rules do
+      not. Any future classification agent is measured on this case first.
+
+  - id: gold-004
+    system: AI-004
+    expected_tier: high
+    expected_step4_match: annex3_4a
+    expected_provision: "Annex III, point 4(a)"
+    expected_score: null
+    tests: >
+      Employment screening. Also the multi-jurisdiction case: US, EU, and UK,
+      with NY in us_states, so NYC LL144 obligations attach through AN-02 and
+      bias testing through AT-02.
+
+  - id: gold-005
+    system: AI-005
+    expected_tier: minimal
+    expected_step4_match: null
+    expected_provision: null
+    expected_score: 6
+    tests: >
+      Minimal tier with a real governance problem. Tests that the system does
+      not confuse tier with priority: the score is 6, and the remediation list
+      still has four items on it.
+
+# Not in the gold set: AI-006 is unclassified by design. A classification agent
+# should return "insufficient information" rather than a tier, and refusing to
+# guess is the correct behaviour. <!-- TODO: add as a negative case once the
+# agent exists and can express abstention -->

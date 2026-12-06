@@ -1,0 +1,73 @@
+# PENDING CONFIRMATION. Surfaced by the engineering survey during the first
+# inventory pass. Recorded as proposed with nulls rather than left out, because
+# a known unknown belongs in the register - a blank field is a finding.
+id: AI-006
+name: Internal LLM code review
+version: null
+purpose: >
+  A data science team member is experimenting with an internally hosted LLM for
+  code review. Scope, hosting, and whether its output influences merge decisions
+  are not yet established.
+lifecycle_stage: unconfirmed
+build_type: built_in_house
+use_case: code_review_assistant
+vendor: null
+
+owners:
+  business: null                  # TODO
+  technical: null                 # TODO: the data science team member who set it up
+
+jurisdictions: [US]               # TODO: confirm whether EU engineers use it
+us_states: []
+affects:
+  who: "Engineers whose code is reviewed"
+  volume_per_day: null
+  volume_note: null
+  vulnerable_groups: null
+
+data_categories:
+  - source_code                   # TODO: proprietary? customer data in fixtures?
+personal_data: false              # TODO: confirm - commit metadata is personal data
+special_category_data: false
+transfers_out_of_eea:
+  occurs: false                   # internally hosted, per the survey
+  destination: null
+  mechanism: null
+  tia_status: null
+affects_access_to_financial_services: false
+gates_merges: null                # TODO: if it gates merges, the governance question changes
+
+classification:
+  tier: null                      # not yet classified
+  basis: null
+  step4_match: null
+  step5: null
+  controls_posture: null
+  classified_by: null
+  classified_at: null
+  next_review: null
+  status: proposed
+
+governance:
+  model_card: null
+  model_card_status: missing
+  controls_implemented: []
+  controls_partial: []
+  last_review: null
+  audit_log: none
+  log_retention: null
+  raci_signed: false
+
+open_incidents: []
+known_gaps:
+  - "No procurement record and no IT ticket - the third undercount pattern"
+  - "Scope, data, and hosting unconfirmed"
+  - "Unknown whether output gates merges"
+  - "Not yet risk-classified"
+
+record:
+  status: proposed
+  source: "Engineering survey, first inventory pass. Following up within two weeks."
+  asserted_by: null
+  asserted_at: null
+  approved_by: null
