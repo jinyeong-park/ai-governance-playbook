@@ -1,0 +1,77 @@
+# The playbook's claim is that governance decisions can be checked rather than
+# asserted. This workflow is where that claim is tested on every change:
+# the rules re-derive every system's risk tier from the records, the gold set
+# scores the derivations, the committed baseline must match what the rules
+# currently produce, and every internal citation must resolve.
+#
+# A failure here means the repo is making a compliance claim it cannot support.
+
+name: governance checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays 08:00 UTC. The framework registry carries a 90-day verification
+    # policy; a weekly run keeps the verification status visible in the job
+    # summary rather than only when someone happens to edit the rules.
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Re-derive every tier and run the gold set
+        id: derive
+        run: |
+          set -o pipefail
+          python -I scripts/check.py | tee check-output.txt
+
+      - name: Confirm the committed baseline matches the current rules
+        # data/derived-snapshot.yaml is the frozen baseline that --impact diffs
+        # against. If a rules edit changes what the rules derive but the
+        # baseline was not regenerated, impact analysis silently compares
+        # against a stale world. This step is what stops that.
+        run: |
+          python -I scripts/check.py --snapshot
+          if ! git diff --exit-code -- data/derived-snapshot.yaml; then
+            echo "::error title=Stale baseline::rules/ changed what the rules derive, but data/derived-snapshot.yaml was not regenerated. Run 'python3 scripts/check.py --snapshot' and commit the result (see rules/CHANGELOG.md, step 6)."
+            exit 1
+          fi
+
+      - name: Check every internal citation resolves
+        run: python -I scripts/links.py | tee -a check-output.txt
+
+      - name: Summarise
+        if: always()
+        run: |
+          {
+            echo "## Governance checks"
+            echo
+            echo '```'
+            grep -E '^(  (OK|XX|PASS|FAIL) |QUEUE |WARN |FAIL |all checks passed|[0-9]+ internal link)' check-output.txt || true
+            echo '```'
+            echo
+            echo "A QUEUE line is not a build failure: it means an **approved**"
+            echo "classification no longer matches the rules and a human has to"
+            echo "re-review it. Run \`scripts/check.py --impact\` for the diff."
+            echo
+            echo "The standing WARN about frameworks never verified against a"
+            echo "primary source is deliberate and disclosed in the README; the"
+            echo "regulatory dates come from course material. It does not fail"
+            echo "the build until that verification pass is done."
+          } >> "$GITHUB_STEP_SUMMARY"

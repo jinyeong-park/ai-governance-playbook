@@ -4,6 +4,8 @@
 
 *Athena Pay is a fictional company. Case facts are adapted from an AI governance course case brief; vendor names have been changed. The risk classifications, controls, decisions, and artifacts in this repo are my own work. Nothing here is legal advice.*
 
+[![governance checks](https://github.com/jinyeong-park/ai-governance-playbook/actions/workflows/governance-checks.yml/badge.svg)](https://github.com/jinyeong-park/ai-governance-playbook/actions/workflows/governance-checks.yml)
+
 ![EU AI Act](https://img.shields.io/badge/EU%20AI%20Act-Annex%20III-003399.svg)
 ![GDPR](https://img.shields.io/badge/GDPR-Art.%2022%20%C2%B7%20Ch.%20V-003399.svg)
 ![NIST AI RMF](https://img.shields.io/badge/NIST%20AI%20RMF-1.0-005ea2.svg)
@@ -124,6 +126,9 @@ Accountability comes first because a risk register with no owner is a list, and 
 | [decisions.log.yaml](decisions.log.yaml) | Append-only log of decisions, rationale, and dissent | Auditors, the next governance lead | Working |
 | [data/derived-snapshot.yaml](data/derived-snapshot.yaml) | Frozen baseline of every derived tier and obligation set | `--impact` diffs against it | Working |
 | [scripts/check.py](scripts/check.py) | Validates the data, re-derives every tier, runs the gold set, checks the docs still agree | CI, pre-commit | Working |
+| [scripts/links.py](scripts/links.py) | Checks every internal citation resolves, file and heading anchor | CI | Working |
+| [.github/workflows/governance-checks.yml](.github/workflows/governance-checks.yml) | Runs all of the above on every pull request | CI | Working |
+| [requirements.txt](requirements.txt) | Pinned dependencies, so a passing check reproduces | Anyone running the checks | Working |
 
 ---
 
@@ -156,9 +161,12 @@ python3 scripts/check.py --obligations AI-004  # every control and provision tha
 python3 scripts/check.py --reach nyc_ll144     # which systems a given law actually reaches
 python3 scripts/check.py --snapshot            # freeze today's derivation as the baseline
 python3 scripts/check.py --impact              # after a rules change: what moved, and what needs re-review
+python3 scripts/links.py                       # every internal citation still resolves
 ```
 
 The checker re-derives each tier from the rules with the recorded classification hidden, so the data and the rules cannot drift apart silently. It also checks that the markdown still agrees with the data — it has already caught one citation imprecision (`Art. 50` where `Art. 50(1)` was meant). Current state: 6 records, 6 tiers reproduced, 5/5 gold cases passing, 0 inconsistencies.
+
+These run as a gate, not a convenience. [`governance-checks.yml`](.github/workflows/governance-checks.yml) runs them on every pull request, and also fails if `data/derived-snapshot.yaml` no longer matches what the rules currently derive — otherwise a rules edit could leave `--impact` comparing against a stale world and report that nothing moved. The one standing warning is that the eight frameworks have never been verified against a primary source; that is disclosed rather than suppressed, and it does not fail the build until the verification pass is done.
 
 Two design notes worth stating. `applies_when` predicates mean registering a system *produces* its obligation list instead of someone remembering to look it up — a hardcoded list of system names rots the moment a sixth system appears. And every record carries `status: proposed | reviewed | approved`: a governance agent may propose, only a human approves. A governance system that self-approves is a contradiction.
 
