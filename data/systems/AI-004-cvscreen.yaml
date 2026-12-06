@@ -54,6 +54,9 @@ classification:
   classified_by: null
   classified_at: null
   next_review: null
+  derived_under:
+    classification_rules: "2026-12-06.1"
+    frameworks: "2026-12-06.1"
   status: proposed
 
 governance:

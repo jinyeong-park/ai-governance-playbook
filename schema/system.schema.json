@@ -41,7 +41,7 @@
       }
     },
     "jurisdictions": { "type": "array", "minItems": 1, "items": { "enum": ["US", "EU", "UK"] } },
-    "us_states": { "type": "array", "items": { "type": "string" } },
+    "us_states": { "type": "array", "items": { "type": "string" }, "description": "Two-letter codes, or [\"*\"] for nationwide operation. Queried through in_state() in predicates." },
     "affects": {
       "type": "object",
       "additionalProperties": false,
@@ -103,6 +103,16 @@
         "classified_by": { "type": ["string", "null"] },
         "classified_at": { "type": ["string", "null"] },
         "next_review": { "type": ["string", "null"] },
+        "derived_under": {
+          "type": ["object", "null"],
+          "required": ["classification_rules", "frameworks"],
+          "additionalProperties": false,
+          "description": "Which version of the rules and the framework registry this classification was derived under. A classification whose versions are behind the current rules is stale and must be re-derived - see scripts/check.py --impact.",
+          "properties": {
+            "classification_rules": { "type": "string" },
+            "frameworks": { "type": "string" }
+          }
+        },
         "status": { "enum": ["proposed", "reviewed", "approved"] }
       }
     },

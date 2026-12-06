@@ -116,10 +116,13 @@ Accountability comes first because a risk register with no owner is a list, and 
 | [artifacts/09-council-terms-of-reference.md](artifacts/09-council-terms-of-reference.md) | Governance Council: membership, decision rights, quorum, decision log | Exec, board | Draft |
 | [schema/system.schema.json](schema/system.schema.json) | The AI system record, as a schema | Anything that reads the data | Working |
 | [data/systems/](data/systems) | Six system records — **the source of truth** | Everything else | Working |
+| [rules/frameworks.yaml](rules/frameworks.yaml) | Framework registry — every law and standard, its scope, authority, and when it was last verified | The checker, a future agent | Working |
 | [rules/classification.yaml](rules/classification.yaml) | EU AI Act classification as executable rules | The checker, a future agent | Working |
 | [rules/controls.yaml](rules/controls.yaml) | 24 controls with machine-evaluable applicability | The checker, a future agent | Working |
 | [evals/gold/classification.yaml](evals/gold/classification.yaml) | Gold set — 5 labelled classification cases | Measuring any classifier | Working |
+| [rules/CHANGELOG.md](rules/CHANGELOG.md) | What changed in the rules, when, and verified by whom | Auditors | Working |
 | [decisions.log.yaml](decisions.log.yaml) | Append-only log of decisions, rationale, and dissent | Auditors, the next governance lead | Working |
+| [data/derived-snapshot.yaml](data/derived-snapshot.yaml) | Frozen baseline of every derived tier and obligation set | `--impact` diffs against it | Working |
 | [scripts/check.py](scripts/check.py) | Validates the data, re-derives every tier, runs the gold set, checks the docs still agree | CI, pre-commit | Working |
 
 ---
@@ -148,13 +151,39 @@ A model asked to classify a system guesses a tier. The rules do not, and the gol
 | gold-005 | CopyGen | minimal · score 6 | Tier is not priority — still four remediation items |
 
 ```bash
-python3 scripts/check.py                      # validate, re-derive every tier, run the gold set
-python3 scripts/check.py --obligations AI-004 # every control and provision that binds one system
+python3 scripts/check.py                       # validate, re-derive every tier, run the gold set
+python3 scripts/check.py --obligations AI-004  # every control and provision that binds one system
+python3 scripts/check.py --reach nyc_ll144     # which systems a given law actually reaches
+python3 scripts/check.py --snapshot            # freeze today's derivation as the baseline
+python3 scripts/check.py --impact              # after a rules change: what moved, and what needs re-review
 ```
 
 The checker re-derives each tier from the rules with the recorded classification hidden, so the data and the rules cannot drift apart silently. It also checks that the markdown still agrees with the data — it has already caught one citation imprecision (`Art. 50` where `Art. 50(1)` was meant). Current state: 6 records, 6 tiers reproduced, 5/5 gold cases passing, 0 inconsistencies.
 
 Two design notes worth stating. `applies_when` predicates mean registering a system *produces* its obligation list instead of someone remembering to look it up — a hardcoded list of system names rots the moment a sixth system appears. And every record carries `status: proposed | reviewed | approved`: a governance agent may propose, only a human approves. A governance system that self-approves is a contradiction.
+
+### When the law changes
+
+Regulatory change is the normal case, not an exception, so it is a workflow rather than a rewrite. Frameworks live in a registry with their own scope, authority, and `last_verified` date; a framework reaches a system only when both its territory and its subject matter apply, which is why NYC LL144 reaches the CV screener and not the credit model. Each classification records the rules version it was `derived_under`.
+
+```
+verify against a primary source  ->  edit the rule  ->  bump the version
+   ->  --impact names the systems whose tier or obligations moved
+   ->  human re-approves each one  ->  --snapshot sets the new baseline
+```
+
+A tier mismatch is read differently depending on who signed it: on a `proposed` record it is a data defect and fails the check, on an `approved` one it is a re-review queue. Those are different events and a single red X for both is useless.
+
+Dry run of an amendment adding a new Annex III category for customer-facing financial assistants:
+
+```
+CHANGED   AI-003 SupportBot
+          tier limited -> high
+          basis Art. 50(1) -> Annex III, point 5(d)
+          obligations added: AM-04, AT-06
+```
+
+That is the shape a regulatory-watch agent would drive later: it proposes the rules diff, `--impact` computes the blast radius, a human approves the reclassification, and `rules/CHANGELOG.md` keeps the audit trail. Without the registry and the versions there is nothing to diff against, which is why they go in now rather than after the agent exists.
 
 <!-- TODO: the governance agent, once it exists, is itself an AI system and belongs in data/systems/ as AI-007. -->
 

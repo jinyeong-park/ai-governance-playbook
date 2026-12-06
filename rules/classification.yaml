@@ -14,6 +14,10 @@
 # `test` is a Python expression evaluated against the system record with no
 # builtins available. Fields referenced must exist in schema/system.schema.json.
 
+version: "2026-12-06.1"
+as_of: "2026-12-06"
+frameworks_registry: rules/frameworks.yaml
+
 framework: eu_ai_act
 instrument: "Regulation (EU) 2024/1689"
 in_force: "2024-08"
