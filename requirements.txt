@@ -1,0 +1,5 @@
+# Pinned so a check that passes in CI passes on a reviewer's machine.
+# scripts/check.py degrades gracefully without jsonschema (it warns and skips
+# structural validation); CI installs it so that validation actually runs.
+PyYAML==6.0.2
+jsonschema==4.23.0
