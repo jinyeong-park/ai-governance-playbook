@@ -1,0 +1,80 @@
+id: AI-001
+name: CreditDecision
+version: null                     # TODO: unknown. Not blank - a finding.
+purpose: >
+  Approves or declines instant consumer credit up to USD 5,000 (EUR 4,500 in EU
+  markets) for app users, and sets a credit limit. Outputs a binary decision plus
+  a limit.
+lifecycle_stage: production
+build_type: built_in_house
+use_case: credit_decisioning
+vendor: null
+
+owners:
+  business: null                  # UNASSIGNED - open action, due day 30
+  technical: "Lead Data Scientist (de facto, not formally assigned)"
+
+jurisdictions: [US, EU]
+us_states: []                     # TODO: 50 states; list the ones with specific obligations
+affects:
+  who: "Consumer credit applicants"
+  volume_per_day: 8000
+  volume_note: "US 6,200 / EU 1,800"
+  vulnerable_groups: "Thin-file applicants - students, recent immigrants, first-time borrowers"
+
+data_categories:
+  - transaction_history
+  - demographics_zip_postcode
+  - demographics_age
+  - employment_status_self_reported
+  - credit_bureau_pull
+personal_data: true
+special_category_data: false      # TODO: confirm - ZIP and age are proxies, not special category
+transfers_out_of_eea:
+  occurs: true
+  destination: "San Francisco, US"
+  mechanism: sccs
+  tia_status: stale                # two years old, predates relevant CJEU rulings
+affects_access_to_financial_services: true
+
+classification:
+  tier: high
+  basis:
+    framework: eu_ai_act
+    provision: "Annex III, point 5(b)"
+    label: "Creditworthiness assessment of natural persons"
+    source: null                   # TODO: anchor into corpus/ once regulatory text is added
+  step4_match: annex3_5b
+  step5: null                      # step 4 matched; no score needed
+  controls_posture: tier_appropriate
+  classified_by: null
+  classified_at: null
+  next_review: null
+  status: proposed
+
+governance:
+  model_card: artifacts/02-model-card-creditdecision.md
+  model_card_status: draft
+  controls_implemented: []
+  controls_partial: [AN-03]        # appeals queue only, post-hoc, no proactive review
+  last_review: null
+  audit_log: none                  # TODO: brief says controls are the appeals queue only
+  log_retention: null
+  raci_signed: false
+
+open_incidents:
+  - "3x GDPR Art. 22 requests in six months, all resolved by manual override, no root cause analysis"
+  - "2x CFPB complaints alleging adverse action notice deficiencies"
+known_gaps:
+  - "No model card since launch in 2022"
+  - "No bias audit, ever"
+  - "No formal business owner"
+  - "Feature list not documented - key-person risk on the de facto owner"
+  - "Cannot produce a plain-language explanation of an individual decision"
+
+record:
+  status: proposed
+  source: "reference/company-brief.md section 5.1"
+  asserted_by: null
+  asserted_at: null
+  approved_by: null

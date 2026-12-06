@@ -1,0 +1,148 @@
+# EU AI Act risk classification, as executable rules.
+#
+# Why this file exists: an LLM asked to classify a system will guess a tier.
+# The split that makes an agentic governance system defensible is:
+#
+#   LLM        -> extract facts from a system description into a system record
+#   this file  -> decide the tier, deterministically and reproducibly
+#   LLM        -> write the reasoning in prose
+#
+# Step 4 governs. Step 5 is a tie-breaker for unclear cases, never an override.
+# See evals/gold/classification.yaml for the case that proves why (AI-003
+# scores 16, which the grid calls High, and stays Limited).
+#
+# `test` is a Python expression evaluated against the system record with no
+# builtins available. Fields referenced must exist in schema/system.schema.json.
+
+framework: eu_ai_act
+instrument: "Regulation (EU) 2024/1689"
+in_force: "2024-08"
+
+enforcement_dates:
+  source: "AI governance course material, not primary sources"
+  verify_before_external_use: true
+  unacceptable_risk_bans: "2025-02"
+  gpai_obligations: "2025-08"
+  high_risk_full_compliance: "2026-08"
+  high_risk_in_regulated_products: "2027-08"
+
+tiers:
+  unacceptable: { provision: "Art. 5", position: "Banned outright. No compliance pathway." }
+  high:         { provision: "Art. 8-15", position: "Allowed with full obligations." }
+  limited:      { provision: "Art. 50", position: "Allowed. AI use must be disclosed." }
+  minimal:      { provision: "-", position: "Allowed. No mandatory obligations." }
+
+# ---------------------------------------------------------------- step 3
+# Any match = unacceptable. Stop. Escalate same day.
+step3_prohibited:
+  - id: art5_social_scoring
+    provision: "Art. 5"
+    label: "Social scoring of people by a public body or proxy"
+    test: "use_case == 'social_scoring'"
+  - id: art5_realtime_biometric
+    provision: "Art. 5"
+    label: "Real-time remote biometric ID in publicly accessible spaces"
+    test: "use_case == 'realtime_biometric_id'"
+  - id: art5_manipulation
+    provision: "Art. 5"
+    label: "Subliminal or manipulative techniques causing harm"
+    test: "use_case == 'subliminal_manipulation'"
+  - id: art5_exploit_vulnerability
+    provision: "Art. 5"
+    label: "Exploits vulnerabilities due to age, disability, or economic situation"
+    test: "use_case == 'vulnerability_exploitation'"
+  - id: art5_predictive_policing
+    provision: "Art. 5"
+    label: "Predictive policing based purely on profiling"
+    test: "use_case == 'predictive_policing'"
+  - id: art5_emotion_recognition
+    provision: "Art. 5"
+    label: "Emotion recognition in workplaces or educational institutions"
+    test: "use_case == 'emotion_recognition_workplace'"
+  - id: art5_face_scraping
+    provision: "Art. 5"
+    label: "Untargeted scraping of facial images to build ID databases"
+    test: "use_case == 'facial_image_scraping'"
+
+# ---------------------------------------------------------------- step 4
+# Any match = high. Skip step 5.
+step4_high_risk:
+  - id: annex3_5b
+    provision: "Annex III, point 5(b)"
+    label: "Creditworthiness assessment of natural persons"
+    test: "use_case == 'credit_decisioning'"
+  - id: annex3_5c
+    provision: "Annex III, point 5(c)"
+    label: "Access to and enjoyment of essential private services"
+    test: "use_case == 'fraud_detection' and affects_access_to_financial_services == True"
+  - id: annex3_4a
+    provision: "Annex III, point 4(a)"
+    label: "Employment, recruitment, and selection of natural persons"
+    test: "use_case == 'employment_screening'"
+  - id: annex3_5a
+    provision: "Annex III, point 5(a)"
+    label: "Access to essential public services and benefits"
+    test: "use_case == 'benefits_eligibility'"
+  - id: annex3_biometric
+    provision: "Annex III, point 1"
+    label: "Biometric identification or categorisation outside Art. 5 contexts"
+    test: "use_case == 'biometric_categorisation'"
+
+# ---------------------------------------------------------------- step 5
+# Only when step 4 is unclear. Severity x Likelihood, 1-5 each.
+step5_scoring:
+  note: "Produces a recommendation, not a tier. A step 4 non-match cannot be promoted by a score."
+  thresholds:
+    - { min_score: 16, suggests: high }
+    - { min_score: 9,  suggests: limited }
+    - { min_score: 1,  suggests: minimal }
+  severity_scale:
+    5: "Catastrophic - physical harm, fundamental rights breach"
+    4: "Major - wrongful denial of credit, employment, or insurance"
+    3: "Moderate - recoverable customer harm, reputational exposure"
+    2: "Minor - user inconvenience, no external complaint"
+    1: "Negligible - no meaningful impact, errors caught first"
+  likelihood_scale:
+    5: "Almost certain - happens today, or controls clearly insufficient"
+    4: "Likely - plausible from training data or peer experience"
+    3: "Possible - real risk, not yet observed, controls partially help"
+    2: "Unlikely - edge cases, controls cover main failure paths"
+    1: "Rare - hard to construct a plausible scenario"
+
+# ---------------------------------------------------------------- transparency
+# Art. 50 obligations attach by interaction type. Only some of them also
+# determine the tier, and conflating the two is a modelling error worth
+# spelling out:
+#
+#   art50_direct_interaction  - a person is talking to the system, so the system
+#                               itself is what they interact with. Tier-determining:
+#                               this is what "Limited risk" means.
+#   art50_synthetic_content   - the system produces content a person later sees,
+#                               reviewed and published by a human. The marking
+#                               obligation attaches to the CONTENT, not to the
+#                               system's risk tier. Not tier-determining.
+#
+# Without that distinction AI-005 would classify as Limited on the strength of
+# generating marketing copy, which contradicts the worked answer (Minimal,
+# score 6) and would overstate the obligation. See evals/gold case gold-005.
+step_transparency:
+  - id: art50_direct_interaction
+    provision: "Art. 50(1)"
+    label: "Natural persons must be informed they are interacting with an AI system"
+    test: "use_case == 'customer_service_genai'"
+    tier_determinant: true
+  - id: art50_synthetic_content
+    provision: "Art. 50(2)"
+    label: "AI-generated or manipulated content must be marked as such"
+    test: "use_case == 'marketing_content_generation'"
+    tier_determinant: false
+
+# ---------------------------------------------------------------- order
+# The only order a classification may be derived in. Step 5 appears last and
+# cannot promote a step 4 non-match.
+derivation_order:
+  - step3_prohibited        # any match -> unacceptable, stop
+  - step4_high_risk         # any match -> high, skip step 5
+  - step_transparency       # tier_determinant matches -> limited
+  - step5_scoring           # score -> suggested tier
+  - insufficient_information  # no rule fired and no score -> null, not a guess

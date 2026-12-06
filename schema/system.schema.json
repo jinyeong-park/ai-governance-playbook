@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jinyeong-park/ai-governance-playbook/schema/system.schema.json",
+  "title": "AI system record",
+  "description": "One AI system in the inventory. This is the source of truth; the markdown inventory is a view of these records.",
+  "type": "object",
+  "required": ["id", "name", "purpose", "lifecycle_stage", "build_type", "use_case", "owners", "jurisdictions", "classification", "governance", "record"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^AI-[0-9]{3}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": ["string", "null"], "description": "null means unknown, which is a finding, not a blank" },
+    "purpose": { "type": "string", "minLength": 10, "description": "Two sentences, plain language" },
+    "lifecycle_stage": { "enum": ["development", "pilot", "production", "retiring", "retired", "unconfirmed"] },
+    "build_type": { "enum": ["built_in_house", "bought", "embedded_saas", "shadow_it"] },
+    "use_case": {
+      "description": "Controlled vocabulary. This field drives rule evaluation, so new values require a rules update.",
+      "enum": ["credit_decisioning", "fraud_detection", "customer_service_genai", "employment_screening", "marketing_content_generation", "code_review_assistant", "other"]
+    },
+    "vendor": {
+      "type": ["object", "null"],
+      "required": ["name", "country"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "country": { "type": "string" },
+        "contract": { "type": ["string", "null"] },
+        "auto_renews": { "type": ["boolean", "null"] },
+        "audit_rights": { "type": ["boolean", "null"] },
+        "annual_cost_usd": { "type": ["number", "null"] }
+      }
+    },
+    "owners": {
+      "type": "object",
+      "required": ["business", "technical"],
+      "additionalProperties": false,
+      "description": "null means unassigned. Business owner owns the outcome and must have authority to pause; technical owner can change or stop the system.",
+      "properties": {
+        "business": { "type": ["string", "null"] },
+        "technical": { "type": ["string", "null"] }
+      }
+    },
+    "jurisdictions": { "type": "array", "minItems": 1, "items": { "enum": ["US", "EU", "UK"] } },
+    "us_states": { "type": "array", "items": { "type": "string" } },
+    "affects": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "who": { "type": "string" },
+        "volume_per_day": { "type": ["number", "null"] },
+        "volume_note": { "type": ["string", "null"] },
+        "vulnerable_groups": { "type": ["string", "null"] }
+      }
+    },
+    "data_categories": { "type": "array", "items": { "type": "string" } },
+    "personal_data": { "type": "boolean" },
+    "special_category_data": { "type": ["boolean", "null"] },
+    "transfers_out_of_eea": {
+      "type": "object",
+      "required": ["occurs"],
+      "additionalProperties": false,
+      "properties": {
+        "occurs": { "type": "boolean" },
+        "destination": { "type": ["string", "null"] },
+        "mechanism": { "enum": ["sccs", "adequacy", "bcrs", "derogation", "none", null] },
+        "tia_status": { "enum": ["current", "stale", "missing", null] }
+      }
+    },
+    "affects_access_to_financial_services": { "type": ["boolean", "null"] },
+    "gates_merges": { "type": ["boolean", "null"], "description": "For developer tooling: does its output block a merge? Changes the governance question." },
+    "classification": {
+      "type": "object",
+      "required": ["tier", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "tier": { "enum": ["unacceptable", "high", "limited", "minimal", null] },
+        "basis": {
+          "type": ["object", "null"],
+          "required": ["framework", "provision"],
+          "additionalProperties": false,
+          "description": "A citation, never a sentence. Agents hallucinate citations; governance cannot absorb that.",
+          "properties": {
+            "framework": { "type": "string" },
+            "provision": { "type": "string" },
+            "label": { "type": ["string", "null"] },
+            "source": { "type": ["string", "null"] }
+          }
+        },
+        "step4_match": { "type": ["string", "null"], "description": "Rule id from rules/classification.yaml, or null if no Annex III match" },
+        "step5": {
+          "type": ["object", "null"],
+          "required": ["severity", "likelihood", "score"],
+          "additionalProperties": false,
+          "properties": {
+            "severity": { "type": "integer", "minimum": 1, "maximum": 5 },
+            "likelihood": { "type": "integer", "minimum": 1, "maximum": 5 },
+            "score": { "type": "integer", "minimum": 1, "maximum": 25 },
+            "severity_reason": { "type": ["string", "null"] },
+            "likelihood_reason": { "type": ["string", "null"] }
+          }
+        },
+        "controls_posture": { "enum": ["tier_appropriate", "high_risk_equivalent", null] },
+        "classified_by": { "type": ["string", "null"] },
+        "classified_at": { "type": ["string", "null"] },
+        "next_review": { "type": ["string", "null"] },
+        "status": { "enum": ["proposed", "reviewed", "approved"] }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "required": ["model_card", "controls_implemented"],
+      "additionalProperties": false,
+      "properties": {
+        "model_card": { "type": ["string", "null"], "description": "Path, or null if none exists — an open action" },
+        "model_card_status": { "enum": ["missing", "draft", "reviewed", "approved", "not_applicable"] },
+        "controls_implemented": { "type": "array", "items": { "type": "string" }, "description": "Control ids from rules/controls.yaml" },
+        "controls_partial": { "type": "array", "items": { "type": "string" } },
+        "last_review": { "type": ["string", "null"] },
+        "audit_log": { "enum": ["none", "partial", "full", null] },
+        "log_retention": { "type": ["string", "null"] },
+        "raci_signed": { "type": ["boolean", "null"] }
+      }
+    },
+    "open_incidents": { "type": "array", "items": { "type": "string" } },
+    "known_gaps": { "type": "array", "items": { "type": "string" } },
+    "record": {
+      "type": "object",
+      "required": ["status", "source"],
+      "additionalProperties": false,
+      "description": "Provenance of the record itself. A governance agent may write 'proposed'; only a human promotes it.",
+      "properties": {
+        "status": { "enum": ["proposed", "reviewed", "approved"] },
+        "source": { "type": "string", "description": "Where the facts came from" },
+        "asserted_by": { "type": ["string", "null"] },
+        "asserted_at": { "type": ["string", "null"] },
+        "approved_by": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

@@ -1,0 +1,87 @@
+id: AI-005
+name: CopyGen
+version: null
+purpose: >
+  Generates email subject lines, push notification text, and social media posts
+  for the marketing team. Set up on personal credit cards by individual marketers,
+  outside procurement.
+lifecycle_stage: production
+build_type: shadow_it
+use_case: marketing_content_generation
+vendor:
+  name: "Consumer-tier LLM and AI copywriting SaaS"
+  country: US
+  contract: null                   # no data processing agreement at all
+  auto_renews: null
+  audit_rights: false
+  annual_cost_usd: null            # on personal cards; unknown
+
+owners:
+  business: "Head of Marketing (nominal)"
+  technical: null                  # scattered across 11 marketers
+
+jurisdictions: [US, EU]
+us_states: [CA, NY]
+affects:
+  who: "11 marketers directly; generated output reaches all customers"
+  volume_per_day: null
+  volume_note: "Used daily across three offices"
+  vulnerable_groups: null
+
+data_categories:
+  - customer_segment_descriptions
+  - draft_copy
+  - competitor_analysis
+personal_data: true                # some segment descriptions are personal data
+special_category_data: null
+transfers_out_of_eea:
+  occurs: true
+  destination: "US consumer-tier plans, no enterprise data protections"
+  mechanism: none
+  tia_status: missing
+affects_access_to_financial_services: false
+
+classification:
+  tier: minimal
+  basis: null                      # no Annex III category
+  step4_match: null
+  step5:
+    severity: 3
+    likelihood: 2
+    score: 6
+    severity_reason: "Recoverable customer harm and reputational exposure - misleading advertising copy"
+    likelihood_reason: "Edge cases; most copy is reviewed before it ships"
+  controls_posture: tier_appropriate
+  classified_by: null
+  classified_at: null
+  next_review: null
+  status: proposed
+
+# Minimal tier, but four governance failures at once: shadow IT, uncontrolled
+# procurement, unreviewed AI output reaching customers, and unmanaged
+# cross-border transfers. Tier is not the same as priority.
+
+governance:
+  model_card: null
+  model_card_status: not_applicable
+  controls_implemented: []
+  controls_partial: []
+  last_review: null
+  audit_log: none
+  log_retention: null
+  raci_signed: false
+
+open_incidents:
+  - "INC-002: an email push went out with the auto-generated subject line 'Get cash today!', flagged by external compliance review as potentially misleading under US TILA and EU consumer credit advertising rules"
+known_gaps:
+  - "IT does not know the accounts exist; procurement has no record"
+  - "EU customer segments reach US consumer-tier plans with no enterprise protections"
+  - "No named reviewer for AI output before it reaches customers"
+  - "Spend invisible - personal credit cards"
+
+record:
+  status: proposed
+  source: "reference/company-brief.md section 5.5"
+  asserted_by: null
+  asserted_at: null
+  approved_by: null

@@ -1,0 +1,94 @@
+id: AI-003
+name: SupportBot
+version: null                     # launched four months ago
+purpose: >
+  First-line customer service across the app and website. Answers questions about
+  accounts, transactions, fees, and product features, and hands complex cases to
+  human agents.
+lifecycle_stage: production
+build_type: built_in_house        # built on a third-party LLM API
+use_case: customer_service_genai
+vendor:
+  name: "Third-party LLM provider"
+  country: US
+  contract: null                   # TODO: enterprise terms? consumer terms?
+  auto_renews: null
+  audit_rights: null
+  annual_cost_usd: 220000          # budgeted 80,000, trending to 220,000
+
+owners:
+  business: "Head of Product (on paper)"
+  technical: "Engineering lead (does the actual work)"
+
+jurisdictions: [US, EU]
+us_states: []
+affects:
+  who: "Customers contacting support"
+  volume_per_day: 15000
+  volume_note: "~60% of all inbound queries"
+  vulnerable_groups: null
+
+data_categories:
+  - customer_messages
+  - account_details_via_internal_api
+  - conversation_history
+personal_data: true
+special_category_data: false
+transfers_out_of_eea:
+  occurs: true
+  destination: "Provider's US servers"
+  mechanism: null                  # TODO: unknown
+  tia_status: missing
+affects_access_to_financial_services: false
+
+classification:
+  tier: limited
+  basis:
+    framework: eu_ai_act
+    provision: "Art. 50(1)"
+    label: "Transparency obligation - direct interaction with a natural person"
+    source: null
+  step4_match: null                # no Annex III category matches
+  step5:
+    severity: 4
+    likelihood: 4
+    score: 16
+    severity_reason: "The March incident confirmed the failure mode - a regulated financial promise reached a customer"
+    likelihood_reason: "No PII scanning on inputs, no output validation beyond a profanity filter"
+  controls_posture: high_risk_equivalent
+  classified_by: null
+  classified_at: null
+  next_review: null
+  status: proposed
+
+# The case that justifies the architecture. A score of 16 sits in the High band,
+# but step 4 found no Annex III match, so the tier holds at Limited and the
+# CONTROLS change instead. A model asked to classify this will say High.
+# See evals/gold/classification.yaml case gold-003.
+
+governance:
+  model_card: null
+  model_card_status: missing
+  controls_implemented: []
+  controls_partial: [AT-03]        # profanity filter only
+  last_review: null
+  audit_log: partial
+  log_retention: "24 hours"        # too short to investigate an incident reported on day three
+  raci_signed: false
+
+open_incidents:
+  - "INC-001: on 14 March told a US customer they could definitely get a USD 50,000 loan; the maximum is USD 5,000. Customer screenshotted it; the screenshot reached the CEO first."
+known_gaps:
+  - "No AI disclosure to users - EU AI Act Art. 50"
+  - "Output may constitute a regulated financial promise - UDAAP exposure"
+  - "No PII scanning on inputs"
+  - "No structured output validation"
+  - "Log retention 24h - incidents reported later cannot be investigated"
+  - "Spend trending from USD 80k to USD 220k with no alerts"
+
+record:
+  status: proposed
+  source: "reference/company-brief.md section 5.3"
+  asserted_by: null
+  asserted_at: null
+  approved_by: null

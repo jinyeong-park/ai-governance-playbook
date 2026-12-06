@@ -1,0 +1,83 @@
+id: AI-004
+name: CVScreen
+version: null                     # vendor API, not disclosed
+purpose: >
+  Ranks candidate CVs against an engineering job description and produces a
+  numeric fit score. Hiring managers use the score to decide who to interview.
+lifecycle_stage: production
+build_type: bought
+use_case: employment_screening
+vendor:
+  name: "MeritFlow"               # fictional name; see README disclaimer
+  country: US
+  contract: null                   # procured informally, no record
+  auto_renews: null
+  audit_rights: false
+  annual_cost_usd: null
+
+owners:
+  business: null                  # UNASSIGNED - Head of People is closest
+  technical: null                 # TODO
+
+jurisdictions: [US, EU, UK]
+us_states: [CA, NY]               # San Francisco and New York offices
+affects:
+  who: "Engineering candidates"
+  volume_per_day: null
+  volume_note: "~200 CVs per month across four offices"
+  vulnerable_groups: null
+
+data_categories:
+  - candidate_names
+  - contact_details
+  - employment_history
+  - education
+personal_data: true
+special_category_data: null        # TODO: CVs can reveal special category data incidentally
+transfers_out_of_eea:
+  occurs: true
+  destination: "Vendor servers, US"
+  mechanism: none
+  tia_status: missing
+affects_access_to_financial_services: false
+
+classification:
+  tier: high
+  basis:
+    framework: eu_ai_act
+    provision: "Annex III, point 4(a)"
+    label: "Employment, recruitment, and selection of natural persons"
+    source: null
+  step4_match: annex3_4a
+  step5: null
+  controls_posture: tier_appropriate
+  classified_by: null
+  classified_at: null
+  next_review: null
+  status: proposed
+
+governance:
+  model_card: null
+  model_card_status: missing
+  controls_implemented: []
+  controls_partial: []
+  last_review: null
+  audit_log: none
+  log_retention: null
+  raci_signed: false
+
+open_incidents:
+  - "2x EEOC complaints filed by US candidates alleging discriminatory screening"
+known_gaps:
+  - "NYC Local Law 144 annual independent bias audit in arrears"
+  - "No candidate disclosure - not in the privacy notice; candidates do not know AI is used"
+  - "No bias testing by Athena Pay; vendor claims its model is audited with no documentation"
+  - "No record of the vendor's downstream use of candidate data"
+  - "Four hiring managers self-onboarded after a vendor pitch - no procurement review"
+
+record:
+  status: proposed
+  source: "reference/company-brief.md section 5.4"
+  asserted_by: null
+  asserted_at: null
+  approved_by: null
