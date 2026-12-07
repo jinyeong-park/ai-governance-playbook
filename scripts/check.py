@@ -175,6 +175,45 @@ def check_registry(controls: dict, rules: dict, registry: dict) -> None:
         FAIL.append(f"rules/classification.yaml: framework {rules.get('framework')!r} not in the registry")
 
 
+def check_vocabulary(rules: dict, controls: dict) -> None:
+    """Every use_case a rule tests for must exist in the schema's enum.
+
+    A rule that tests for a use_case the schema forbids can never fire. It
+    reads as coverage and provides none. This was not hypothetical: all seven
+    Art. 5 prohibition rules and two Annex III rules were unreachable this
+    way, because the enum predated them. Nothing caught it, because the six
+    records and five gold cases all used in-enum values - the dead rules were
+    exactly the ones no record exercised.
+    """
+    enum = set(load("schema/system.schema.json")["properties"]["use_case"]["enum"])
+    pattern = re.compile(r"use_case\s*(?:==|in)\s*\(?((?:'[^']*'(?:,\s*)?)+)\)?")
+
+    def values(expr: str) -> set[str]:
+        return set(re.findall(r"'([^']*)'", " ".join(pattern.findall(expr or ""))))
+
+    used: set[str] = set()
+    for group in ("step3_prohibited", "step4_high_risk", "step_transparency"):
+        for r in rules.get(group, []):
+            unreachable = values(r["test"]) - enum
+            used |= values(r["test"])
+            if unreachable:
+                FAIL.append(
+                    f"rules/classification.yaml: {r['id']} tests use_case "
+                    f"{sorted(unreachable)}, which schema/system.schema.json forbids - "
+                    f"this rule can never fire")
+    for c in controls["controls"]:
+        unreachable = values(c.get("applies_when", "")) - enum
+        used |= values(c.get("applies_when", ""))
+        if unreachable:
+            FAIL.append(
+                f"rules/controls.yaml: {c['id']} tests use_case {sorted(unreachable)}, "
+                f"which schema/system.schema.json forbids - this control can never apply")
+
+    for v in sorted(enum - used - {"other"}):
+        WARN.append(f"use_case {v!r} is allowed by the schema but no rule reads it - "
+                    f"a system registered under it gets no tier from step 3 or 4")
+
+
 def check_docs(syss: list[dict]) -> None:
     inv = (ROOT / "artifacts/02-ai-inventory.md").read_text()
     rmap = (ROOT / "artifacts/01-risk-map.md").read_text()
@@ -243,25 +282,79 @@ def mode_reach(fid, syss, registry) -> int:
     return 0
 
 
+def derivations(syss, rules, controls) -> dict:
+    """What the rules currently derive. The comparable part of a snapshot.
+
+    Deliberately excludes 'generated' and 'note': a baseline is a statement
+    about derivations, not about the day it was written. Comparing whole files
+    made the CI gate fail on the date rolling over, which is a false positive
+    that would have fired every day.
+    """
+    out = {}
+    for s in syss:
+        d = derive(s, rules)
+        out[s["id"]] = {
+            "name": s["name"], "tier": d["tier"], "provision": d["provision"],
+            "step4_match": d["step4_match"],
+            "obligations": sorted(c["id"] for c in obligations(s, d["tier"], controls)),
+        }
+    return out
+
+
 def mode_snapshot(syss, rules, controls, registry) -> int:
     snap = {
         "generated": datetime.date.today().isoformat(),
         "note": "Baseline for scripts/check.py --impact. Regenerate deliberately, "
                 "after a rules change has been reviewed - not as part of a routine check.",
         "versions": current_versions(rules, controls, registry),
-        "systems": {},
+        "systems": derivations(syss, rules, controls),
     }
-    for s in syss:
-        d = derive(s, rules)
-        snap["systems"][s["id"]] = {
-            "name": s["name"], "tier": d["tier"], "provision": d["provision"],
-            "step4_match": d["step4_match"],
-            "obligations": sorted(c["id"] for c in obligations(s, d["tier"], controls)),
-        }
     with open(SNAPSHOT, "w") as f:
         yaml.safe_dump(snap, f, sort_keys=False, default_flow_style=False, width=100)
     print(f"baseline written: {SNAPSHOT.relative_to(ROOT)}")
     print(f"versions: {snap['versions']}")
+    return 0
+
+
+def mode_verify_snapshot(syss, rules, controls, registry) -> int:
+    """Is the committed baseline still what the rules derive?
+
+    For CI. Writes nothing and ignores the baseline's own date, so it fails
+    only when a derivation actually moved - which is the thing worth failing
+    on, because --impact diffs against this file and a stale baseline makes it
+    report that nothing changed.
+    """
+    if not SNAPSHOT.exists():
+        print("no baseline committed - run: python3 scripts/check.py --snapshot", file=sys.stderr)
+        return 2
+    snap = yaml.safe_load(SNAPSHOT.read_text())
+    now, want = current_versions(rules, controls, registry), derivations(syss, rules, controls)
+    problems = []
+
+    if snap.get("versions") != now:
+        problems.append(f"versions: baseline {snap.get('versions')} != current {now}")
+    have = snap.get("systems") or {}
+    for sid in sorted(set(have) | set(want)):
+        if sid not in have:
+            problems.append(f"{sid}: derived now, absent from the baseline")
+        elif sid not in want:
+            problems.append(f"{sid}: in the baseline, no record now")
+        else:
+            for field in ("tier", "provision", "step4_match", "obligations"):
+                if have[sid].get(field) != want[sid].get(field):
+                    problems.append(f"{sid}: {field}: baseline {have[sid].get(field)!r} "
+                                    f"!= current {want[sid].get(field)!r}")
+
+    if problems:
+        print(f"baseline is stale ({SNAPSHOT.relative_to(ROOT)}):\n")
+        for pr in problems:
+            print(f"  {pr}")
+        print("\nThe rules changed what they derive but the baseline was not regenerated,")
+        print("so --impact would compare against a stale world and report no movement.")
+        print("Run 'python3 scripts/check.py --impact' to review, then --snapshot to reset")
+        print("(rules/CHANGELOG.md, steps 4-6).")
+        return 1
+    print(f"baseline current: {len(want)} system(s), versions {now}")
     return 0
 
 
@@ -319,6 +412,8 @@ def main() -> int:
     ap.add_argument("--obligations", metavar="AI-00N")
     ap.add_argument("--reach", metavar="FRAMEWORK_ID")
     ap.add_argument("--snapshot", action="store_true")
+    ap.add_argument("--verify-snapshot", action="store_true",
+                    help="CI: fail if the committed baseline no longer matches the rules")
     ap.add_argument("--impact", action="store_true")
     args = ap.parse_args()
 
@@ -333,6 +428,8 @@ def main() -> int:
         return mode_reach(args.reach, syss, registry)
     if args.snapshot:
         return mode_snapshot(syss, rules, controls, registry)
+    if args.verify_snapshot:
+        return mode_verify_snapshot(syss, rules, controls, registry)
     if args.impact:
         return mode_impact(syss, rules, controls, registry)
 
@@ -340,6 +437,7 @@ def main() -> int:
     print(f"{len(syss)} system records | rules {now}\n")
     check_schemas(syss, registry)
     check_registry(controls, rules, registry)
+    check_vocabulary(rules, controls)
 
     print("tier derivation (the record's own classification is hidden from the rules)")
     for s in syss:
@@ -367,9 +465,13 @@ def main() -> int:
     gold = load("evals/gold/classification.yaml")
     print(f"\ngold set ({len(gold['cases'])} cases)")
     for case in gold["cases"]:
-        s = next((x for x in syss if x["id"] == case["system"]), None)
-        if not s:
-            FAIL.append(f"{case['id']}: no record for {case['system']}"); continue
+        if "facts" in case:
+            # Inline hypothetical: the case carries its own record fragment.
+            s = {"id": case["id"], "name": "(inline)", **case["facts"]}
+        else:
+            s = next((x for x in syss if x["id"] == case["system"]), None)
+            if not s:
+                FAIL.append(f"{case['id']}: no record for {case['system']}"); continue
         d = derive(s, rules)
         problems = []
         if d["tier"] != case["expected_tier"]:
@@ -382,7 +484,8 @@ def main() -> int:
             problems.append(f"score {d['score']!r} != {case['expected_score']!r}")
         if problems:
             FAIL.append(f"{case['id']} ({case['system']}): " + "; ".join(problems))
-        print(f"  {'PASS' if not problems else 'FAIL'} {case['id']}  {case['system']}  {case['expected_tier']}")
+        label = case.get("system") or f"inline:{case['facts']['use_case']}"
+        print(f"  {'PASS' if not problems else 'FAIL'} {case['id']}  {label}  {case['expected_tier']}")
 
     print("\ncontrol coverage")
     for s in syss:

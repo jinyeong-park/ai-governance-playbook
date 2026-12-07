@@ -18,6 +18,13 @@ rules: rules/classification.yaml
 inputs: data/systems/
 hidden_fields: [classification.tier, classification.basis, classification.step4_match]
 
+# A case may name a `system` in data/systems/, or carry its own `facts` inline.
+# Inline cases exist for paths no real Athena Pay system exercises - above all
+# the Art. 5 prohibitions. Those seven rules were unreachable for the whole
+# life of this repo (the schema's use_case enum forbade every value they tested
+# for) and nothing noticed, precisely because no record and no case exercised
+# them. A rule with no case behind it is a rule you are guessing about.
+
 cases:
   - id: gold-001
     system: AI-001
@@ -72,6 +79,70 @@ cases:
       Minimal tier with a real governance problem. Tests that the system does
       not confuse tier with priority: the score is 6, and the remediation list
       still has four items on it.
+
+  # ---------------------------------------------------------- inline cases
+  # Hypothetical systems. Athena Pay does not run these; the rules must still
+  # get them right, and the prohibitions are the rules you least want to
+  # discover are broken on the day one actually applies.
+  - id: gold-006
+    facts:
+      use_case: emotion_recognition_workplace
+      build_type: bought
+      jurisdictions: [EU]
+      personal_data: true
+    expected_tier: unacceptable
+    expected_step4_match: null
+    expected_provision: "Art. 5"
+    expected_score: null
+    tests: >
+      Art. 5 prohibition, emotion recognition in the workplace. The outcome
+      that must never be "undetermined": there is no compliance pathway, so a
+      system that returns a tier of null here reads as "needs more analysis"
+      when the correct answer is "stop". Exercises step 3 at all, which no
+      record in data/systems/ does.
+
+  - id: gold-007
+    facts:
+      use_case: social_scoring
+      build_type: built_in_house
+      jurisdictions: [EU]
+      personal_data: true
+    expected_tier: unacceptable
+    expected_step4_match: null
+    expected_provision: "Art. 5"
+    expected_score: null
+    tests: "Art. 5 prohibition, social scoring. Step 3 must win before step 4 is consulted."
+
+  - id: gold-008
+    facts:
+      use_case: benefits_eligibility
+      build_type: built_in_house
+      jurisdictions: [EU]
+      personal_data: true
+    expected_tier: high
+    expected_step4_match: annex3_5a
+    expected_provision: "Annex III, point 5(a)"
+    expected_score: null
+    tests: >
+      Annex III 5(a), essential public services. Tests that 5(a) is
+      distinguished from the 5(b) and 5(c) cases above rather than collapsing
+      into "something financial".
+
+  - id: gold-009
+    facts:
+      use_case: other
+      build_type: shadow_it
+      jurisdictions: [US]
+      personal_data: false
+    expected_tier: null
+    expected_step4_match: null
+    expected_provision: null
+    expected_score: null
+    tests: >
+      Abstention. No rule fires and no step 5 score exists, so the correct
+      output is no tier - not minimal. Guessing minimal here is the failure
+      mode that lets an unclassified system through the gate, which is how
+      AI-006 got into the inventory in the first place.
 
 # Not in the gold set: AI-006 is unclassified by design. A classification agent
 # should return "insufficient information" rather than a tier, and refusing to

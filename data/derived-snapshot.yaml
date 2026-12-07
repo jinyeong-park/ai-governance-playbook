@@ -3,7 +3,7 @@ note: Baseline for scripts/check.py --impact. Regenerate deliberately, after a r
   - not as part of a routine check.
 versions:
   classification_rules: 2026-12-06.1
-  controls: 2026-12-06.1
+  controls: 2026-12-06.2
   frameworks: 2026-12-06.1
 systems:
   AI-001:
@@ -40,6 +40,7 @@ systems:
     - AN-07
     - AN-08
     - AT-01
+    - AT-02
     - AT-05
     - AT-06
   AI-003:

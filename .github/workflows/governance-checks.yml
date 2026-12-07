@@ -46,12 +46,14 @@ jobs:
         # against. If a rules edit changes what the rules derive but the
         # baseline was not regenerated, impact analysis silently compares
         # against a stale world. This step is what stops that.
-        run: |
-          python -I scripts/check.py --snapshot
-          if ! git diff --exit-code -- data/derived-snapshot.yaml; then
-            echo "::error title=Stale baseline::rules/ changed what the rules derive, but data/derived-snapshot.yaml was not regenerated. Run 'python3 scripts/check.py --snapshot' and commit the result (see rules/CHANGELOG.md, step 6)."
-            exit 1
-          fi
+        #
+        # It compares DERIVATIONS, not the file. An earlier version regenerated
+        # the snapshot and diffed it with git, which also compared the
+        # baseline's own `generated:` date - so the gate failed the first time
+        # CI ran on a later date than the commit, and would have failed every
+        # day after. --verify-snapshot ignores the date, writes nothing, and
+        # fails only when a tier, basis, or obligation set actually moved.
+        run: python -I scripts/check.py --verify-snapshot
 
       - name: Check every internal citation resolves
         run: python -I scripts/links.py | tee -a check-output.txt

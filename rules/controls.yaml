@@ -9,7 +9,7 @@
 # scripts/check.py for the exposed variables). scope: organisation means the
 # control is not per-system and applies_when is ignored.
 
-version: "2026-12-06.1"
+version: "2026-12-06.2"
 as_of: "2026-12-06"
 frameworks_registry: rules/frameworks.yaml
 
@@ -137,11 +137,20 @@ controls:
   - id: AT-02
     name: Bias and disparate-impact testing, at least annually
     scope: system
-    applies_when: "tier == 'high' and use_case in ('credit_decisioning', 'employment_screening')"
+    # Art. 10(2)(f) and Art. 15 attach to every Annex III high-risk system, not
+    # only the two obvious ones. Keying this to use_case instead of to the tier
+    # silently exempted FraudScore (high-risk via Annex III 5(c)) from bias
+    # testing, while artifacts/03-risk-assessment-fraudscore.md assigns AT-02
+    # as the mitigation for its R-04 and spends a section on it. The rules were
+    # wrong and the artifact was right.
+    applies_when: "tier == 'high'"
     refs:
       - { framework: eu_ai_act, provision: "Art. 10(2)(f), Art. 15" }
       - { framework: gdpr, provision: "Art. 5(1)(a) fairness" }
-      - { framework: nyc_ll144, provision: "independent annual bias audit, published" }
+      # LL144 covers automated employment decision tools only, so this ref is
+      # conditional even though the control is not.
+      - { framework: nyc_ll144, provision: "independent annual bias audit, published",
+          applies_if: "use_case == 'employment_screening' and in_state('NY')" }
       - { framework: colorado_ai_act, provision: "algorithmic discrimination" }
     evidence: null
 
