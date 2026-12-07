@@ -282,25 +282,79 @@ def mode_reach(fid, syss, registry) -> int:
     return 0
 
 
+def derivations(syss, rules, controls) -> dict:
+    """What the rules currently derive. The comparable part of a snapshot.
+
+    Deliberately excludes 'generated' and 'note': a baseline is a statement
+    about derivations, not about the day it was written. Comparing whole files
+    made the CI gate fail on the date rolling over, which is a false positive
+    that would have fired every day.
+    """
+    out = {}
+    for s in syss:
+        d = derive(s, rules)
+        out[s["id"]] = {
+            "name": s["name"], "tier": d["tier"], "provision": d["provision"],
+            "step4_match": d["step4_match"],
+            "obligations": sorted(c["id"] for c in obligations(s, d["tier"], controls)),
+        }
+    return out
+
+
 def mode_snapshot(syss, rules, controls, registry) -> int:
     snap = {
         "generated": datetime.date.today().isoformat(),
         "note": "Baseline for scripts/check.py --impact. Regenerate deliberately, "
                 "after a rules change has been reviewed - not as part of a routine check.",
         "versions": current_versions(rules, controls, registry),
-        "systems": {},
+        "systems": derivations(syss, rules, controls),
     }
-    for s in syss:
-        d = derive(s, rules)
-        snap["systems"][s["id"]] = {
-            "name": s["name"], "tier": d["tier"], "provision": d["provision"],
-            "step4_match": d["step4_match"],
-            "obligations": sorted(c["id"] for c in obligations(s, d["tier"], controls)),
-        }
     with open(SNAPSHOT, "w") as f:
         yaml.safe_dump(snap, f, sort_keys=False, default_flow_style=False, width=100)
     print(f"baseline written: {SNAPSHOT.relative_to(ROOT)}")
     print(f"versions: {snap['versions']}")
+    return 0
+
+
+def mode_verify_snapshot(syss, rules, controls, registry) -> int:
+    """Is the committed baseline still what the rules derive?
+
+    For CI. Writes nothing and ignores the baseline's own date, so it fails
+    only when a derivation actually moved - which is the thing worth failing
+    on, because --impact diffs against this file and a stale baseline makes it
+    report that nothing changed.
+    """
+    if not SNAPSHOT.exists():
+        print("no baseline committed - run: python3 scripts/check.py --snapshot", file=sys.stderr)
+        return 2
+    snap = yaml.safe_load(SNAPSHOT.read_text())
+    now, want = current_versions(rules, controls, registry), derivations(syss, rules, controls)
+    problems = []
+
+    if snap.get("versions") != now:
+        problems.append(f"versions: baseline {snap.get('versions')} != current {now}")
+    have = snap.get("systems") or {}
+    for sid in sorted(set(have) | set(want)):
+        if sid not in have:
+            problems.append(f"{sid}: derived now, absent from the baseline")
+        elif sid not in want:
+            problems.append(f"{sid}: in the baseline, no record now")
+        else:
+            for field in ("tier", "provision", "step4_match", "obligations"):
+                if have[sid].get(field) != want[sid].get(field):
+                    problems.append(f"{sid}: {field}: baseline {have[sid].get(field)!r} "
+                                    f"!= current {want[sid].get(field)!r}")
+
+    if problems:
+        print(f"baseline is stale ({SNAPSHOT.relative_to(ROOT)}):\n")
+        for pr in problems:
+            print(f"  {pr}")
+        print("\nThe rules changed what they derive but the baseline was not regenerated,")
+        print("so --impact would compare against a stale world and report no movement.")
+        print("Run 'python3 scripts/check.py --impact' to review, then --snapshot to reset")
+        print("(rules/CHANGELOG.md, steps 4-6).")
+        return 1
+    print(f"baseline current: {len(want)} system(s), versions {now}")
     return 0
 
 
@@ -358,6 +412,8 @@ def main() -> int:
     ap.add_argument("--obligations", metavar="AI-00N")
     ap.add_argument("--reach", metavar="FRAMEWORK_ID")
     ap.add_argument("--snapshot", action="store_true")
+    ap.add_argument("--verify-snapshot", action="store_true",
+                    help="CI: fail if the committed baseline no longer matches the rules")
     ap.add_argument("--impact", action="store_true")
     args = ap.parse_args()
 
@@ -372,6 +428,8 @@ def main() -> int:
         return mode_reach(args.reach, syss, registry)
     if args.snapshot:
         return mode_snapshot(syss, rules, controls, registry)
+    if args.verify_snapshot:
+        return mode_verify_snapshot(syss, rules, controls, registry)
     if args.impact:
         return mode_impact(syss, rules, controls, registry)
 

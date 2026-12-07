@@ -167,12 +167,13 @@ python3 scripts/check.py --obligations AI-004  # every control and provision tha
 python3 scripts/check.py --reach nyc_ll144     # which systems a given law actually reaches
 python3 scripts/check.py --snapshot            # freeze today's derivation as the baseline
 python3 scripts/check.py --impact              # after a rules change: what moved, and what needs re-review
+python3 scripts/check.py --verify-snapshot     # CI: is the committed baseline still what the rules derive?
 python3 scripts/links.py                       # every internal citation still resolves
 ```
 
 The checker re-derives each tier from the rules with the recorded classification hidden, so the data and the rules cannot drift apart silently. It also checks that the markdown still agrees with the data — it has already caught one citation imprecision (`Art. 50` where `Art. 50(1)` was meant). Current state: 6 records, 6 tiers reproduced, 9/9 gold cases passing, 0 inconsistencies.
 
-These run as a gate, not a convenience. [`governance-checks.yml`](.github/workflows/governance-checks.yml) runs them on every pull request, and also fails if `data/derived-snapshot.yaml` no longer matches what the rules currently derive — otherwise a rules edit could leave `--impact` comparing against a stale world and report that nothing moved. The one standing warning is that the eight frameworks have never been verified against a primary source; that is disclosed rather than suppressed, and it does not fail the build until the verification pass is done.
+These run as a gate, not a convenience. [`governance-checks.yml`](.github/workflows/governance-checks.yml) runs them on every pull request, and `--verify-snapshot` fails the build if `data/derived-snapshot.yaml` no longer matches what the rules currently derive — otherwise a rules edit could leave `--impact` comparing against a stale world and report that nothing moved. It compares the derivations and ignores the baseline's own date, because a baseline is a claim about what the rules produce, not about the day someone wrote it down. The one standing warning is that the eight frameworks have never been verified against a primary source; that is disclosed rather than suppressed, and it does not fail the build until the verification pass is done.
 
 Two design notes worth stating. `applies_when` predicates mean registering a system *produces* its obligation list instead of someone remembering to look it up — a hardcoded list of system names rots the moment a sixth system appears. And every record carries `status: proposed | reviewed | approved`: a governance agent may propose, only a human approves. A governance system that self-approves is a contradiction.
 
