@@ -14,8 +14,25 @@
     "lifecycle_stage": { "enum": ["development", "pilot", "production", "retiring", "retired", "unconfirmed"] },
     "build_type": { "enum": ["built_in_house", "bought", "embedded_saas", "shadow_it"] },
     "use_case": {
-      "description": "Controlled vocabulary. This field drives rule evaluation, so new values require a rules update.",
-      "enum": ["credit_decisioning", "fraud_detection", "customer_service_genai", "employment_screening", "marketing_content_generation", "code_review_assistant", "other"]
+      "description": "Controlled vocabulary. This field drives rule evaluation, so new values require a rules update, and every value a rule tests for must appear here or that rule can never fire - scripts/check.py enforces both directions.",
+      "enum": [
+        "credit_decisioning",
+        "fraud_detection",
+        "customer_service_genai",
+        "employment_screening",
+        "marketing_content_generation",
+        "code_review_assistant",
+        "benefits_eligibility",
+        "biometric_categorisation",
+        "social_scoring",
+        "realtime_biometric_id",
+        "subliminal_manipulation",
+        "vulnerability_exploitation",
+        "predictive_policing",
+        "emotion_recognition_workplace",
+        "facial_image_scraping",
+        "other"
+      ]
     },
     "vendor": {
       "type": ["object", "null"],

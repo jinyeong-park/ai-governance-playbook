@@ -126,6 +126,7 @@ Accountability comes first because a risk register with no owner is a list, and 
 | [decisions.log.yaml](decisions.log.yaml) | Append-only log of decisions, rationale, and dissent | Auditors, the next governance lead | Working |
 | [data/derived-snapshot.yaml](data/derived-snapshot.yaml) | Frozen baseline of every derived tier and obligation set | `--impact` diffs against it | Working |
 | [scripts/check.py](scripts/check.py) | Validates the data, re-derives every tier, runs the gold set, checks the docs still agree | CI, pre-commit | Working |
+| [scripts/intake.py](scripts/intake.py) | Registers a new system: asks for facts, derives the tier, prints its obligations | Anyone adding an AI system | Working |
 | [scripts/links.py](scripts/links.py) | Checks every internal citation resolves, file and heading anchor | CI | Working |
 | [.github/workflows/governance-checks.yml](.github/workflows/governance-checks.yml) | Runs all of the above on every pull request | CI | Working |
 | [requirements.txt](requirements.txt) | Pinned dependencies, so a passing check reproduces | Anyone running the checks | Working |
@@ -154,8 +155,13 @@ A model asked to classify a system guesses a tier. The rules do not, and the gol
 | **gold-003** | **SupportBot** | **limited · Art. 50(1), score 16** | **Scores 16, which the grid calls High. Step 4 found no Annex III match, so the tier holds and the controls move instead. An LLM says High.** |
 | gold-004 | CVScreen | high · Annex III 4(a) | Multi-jurisdiction obligations (US, EU, UK, NY) |
 | gold-005 | CopyGen | minimal · score 6 | Tier is not priority — still four remediation items |
+| gold-006 | *inline* | **unacceptable · Art. 5** | Workplace emotion recognition. The answer that must never come back "undetermined" |
+| gold-007 | *inline* | unacceptable · Art. 5 | Social scoring. Step 3 must win before step 4 is consulted |
+| gold-008 | *inline* | high · Annex III 5(a) | Essential public services, distinguished from the 5(b)/5(c) cases |
+| gold-009 | *inline* | **null** | Abstention. No rule fires, no score — the answer is *no tier*, not "minimal" |
 
 ```bash
+python3 scripts/intake.py                      # register a new system -> tier + its obligation checklist
 python3 scripts/check.py                       # validate, re-derive every tier, run the gold set
 python3 scripts/check.py --obligations AI-004  # every control and provision that binds one system
 python3 scripts/check.py --reach nyc_ll144     # which systems a given law actually reaches
@@ -164,11 +170,33 @@ python3 scripts/check.py --impact              # after a rules change: what move
 python3 scripts/links.py                       # every internal citation still resolves
 ```
 
-The checker re-derives each tier from the rules with the recorded classification hidden, so the data and the rules cannot drift apart silently. It also checks that the markdown still agrees with the data — it has already caught one citation imprecision (`Art. 50` where `Art. 50(1)` was meant). Current state: 6 records, 6 tiers reproduced, 5/5 gold cases passing, 0 inconsistencies.
+The checker re-derives each tier from the rules with the recorded classification hidden, so the data and the rules cannot drift apart silently. It also checks that the markdown still agrees with the data — it has already caught one citation imprecision (`Art. 50` where `Art. 50(1)` was meant). Current state: 6 records, 6 tiers reproduced, 9/9 gold cases passing, 0 inconsistencies.
 
 These run as a gate, not a convenience. [`governance-checks.yml`](.github/workflows/governance-checks.yml) runs them on every pull request, and also fails if `data/derived-snapshot.yaml` no longer matches what the rules currently derive — otherwise a rules edit could leave `--impact` comparing against a stale world and report that nothing moved. The one standing warning is that the eight frameworks have never been verified against a primary source; that is disclosed rather than suppressed, and it does not fail the build until the verification pass is done.
 
 Two design notes worth stating. `applies_when` predicates mean registering a system *produces* its obligation list instead of someone remembering to look it up — a hardcoded list of system names rots the moment a sixth system appears. And every record carries `status: proposed | reviewed | approved`: a governance agent may propose, only a human approves. A governance system that self-approves is a contradiction.
+
+### Registering a new system
+
+The playbook is not a checklist you read against a system you already built. For the markdown artefacts that is true — they are Athena Pay's worked decisions, there to show how the reasoning goes. But the data layer runs on any system, and [`scripts/intake.py`](scripts/intake.py) is the way in:
+
+```bash
+python3 scripts/intake.py                       # interactive
+python3 scripts/intake.py --questions           # the question set, for an LLM to fill
+python3 scripts/intake.py --answers facts.yaml  # non-interactive
+```
+
+It asks for facts and nothing else. **There is no question that asks what the risk tier is**, because that is the rules' job — so you cannot argue a system into a lower tier here, and you cannot score it into a higher one. Step 5 is offered only when no rule settled the tier, which is the single situation the method permits it. Supplying severity 5 × likelihood 5 on an Art. 50(1) system leaves it `limited`; supplying 1 × 1 on an Annex III 5(c) system leaves it `high`.
+
+What comes back is the tier, its citation, how it was derived, and the unchecked obligation list for that system — except for an Art. 5 prohibition, where no checklist is produced at all. There is no control set that makes a prohibited system lawful, and printing boxes to tick would read as a compliance pathway.
+
+The record it writes is `status: proposed`, both for the record and for the classification. A human promotes it.
+
+**The question set is derived from the rules, not hardcoded.** Intake parses every predicate in `rules/classification.yaml` and `rules/controls.yaml` and asks for the facts they actually reference, so adding an Annex III category whose test needs a new fact makes intake start asking for it. If a predicate references a fact intake has no question for, it refuses to run rather than writing a record with a silent hole in it. Facts the schema allows but no rule reads are asked separately and labelled as not currently rule-bearing — which is a useful signal in itself.
+
+`--questions` and `--answers` are the agent boundary: an LLM reads the questions, extracts the facts from a system description, and writes the answers file; the rules do the rest and the LLM never picks the tier. That keeps the repo deterministic and testable while making the LLM's job a documented file format rather than a prompt.
+
+Building this surfaced three defects, which is the recurring argument for executable rules over prose. All seven Art. 5 prohibition rules and two Annex III rules were **unreachable** — they tested for `use_case` values the schema forbade, so a system registered for workplace emotion recognition would have classified as *undetermined* rather than *prohibited*. AT-02 (bias testing) was keyed to two use cases instead of to the tier, silently exempting the high-risk fraud model while [`artifacts/03-risk-assessment-fraudscore.md`](artifacts/03-risk-assessment-fraudscore.md) assigned AT-02 as its mitigation. And `in_state('NY')` hid its dependency on `us_states`, so LL144's applicability was never asked about. All three are fixed, all three now have a check or a gold case behind them, and all three are in [`rules/CHANGELOG.md`](rules/CHANGELOG.md).
 
 ### When the law changes
 

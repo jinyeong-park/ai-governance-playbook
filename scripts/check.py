@@ -175,6 +175,45 @@ def check_registry(controls: dict, rules: dict, registry: dict) -> None:
         FAIL.append(f"rules/classification.yaml: framework {rules.get('framework')!r} not in the registry")
 
 
+def check_vocabulary(rules: dict, controls: dict) -> None:
+    """Every use_case a rule tests for must exist in the schema's enum.
+
+    A rule that tests for a use_case the schema forbids can never fire. It
+    reads as coverage and provides none. This was not hypothetical: all seven
+    Art. 5 prohibition rules and two Annex III rules were unreachable this
+    way, because the enum predated them. Nothing caught it, because the six
+    records and five gold cases all used in-enum values - the dead rules were
+    exactly the ones no record exercised.
+    """
+    enum = set(load("schema/system.schema.json")["properties"]["use_case"]["enum"])
+    pattern = re.compile(r"use_case\s*(?:==|in)\s*\(?((?:'[^']*'(?:,\s*)?)+)\)?")
+
+    def values(expr: str) -> set[str]:
+        return set(re.findall(r"'([^']*)'", " ".join(pattern.findall(expr or ""))))
+
+    used: set[str] = set()
+    for group in ("step3_prohibited", "step4_high_risk", "step_transparency"):
+        for r in rules.get(group, []):
+            unreachable = values(r["test"]) - enum
+            used |= values(r["test"])
+            if unreachable:
+                FAIL.append(
+                    f"rules/classification.yaml: {r['id']} tests use_case "
+                    f"{sorted(unreachable)}, which schema/system.schema.json forbids - "
+                    f"this rule can never fire")
+    for c in controls["controls"]:
+        unreachable = values(c.get("applies_when", "")) - enum
+        used |= values(c.get("applies_when", ""))
+        if unreachable:
+            FAIL.append(
+                f"rules/controls.yaml: {c['id']} tests use_case {sorted(unreachable)}, "
+                f"which schema/system.schema.json forbids - this control can never apply")
+
+    for v in sorted(enum - used - {"other"}):
+        WARN.append(f"use_case {v!r} is allowed by the schema but no rule reads it - "
+                    f"a system registered under it gets no tier from step 3 or 4")
+
+
 def check_docs(syss: list[dict]) -> None:
     inv = (ROOT / "artifacts/02-ai-inventory.md").read_text()
     rmap = (ROOT / "artifacts/01-risk-map.md").read_text()
@@ -340,6 +379,7 @@ def main() -> int:
     print(f"{len(syss)} system records | rules {now}\n")
     check_schemas(syss, registry)
     check_registry(controls, rules, registry)
+    check_vocabulary(rules, controls)
 
     print("tier derivation (the record's own classification is hidden from the rules)")
     for s in syss:
@@ -367,9 +407,13 @@ def main() -> int:
     gold = load("evals/gold/classification.yaml")
     print(f"\ngold set ({len(gold['cases'])} cases)")
     for case in gold["cases"]:
-        s = next((x for x in syss if x["id"] == case["system"]), None)
-        if not s:
-            FAIL.append(f"{case['id']}: no record for {case['system']}"); continue
+        if "facts" in case:
+            # Inline hypothetical: the case carries its own record fragment.
+            s = {"id": case["id"], "name": "(inline)", **case["facts"]}
+        else:
+            s = next((x for x in syss if x["id"] == case["system"]), None)
+            if not s:
+                FAIL.append(f"{case['id']}: no record for {case['system']}"); continue
         d = derive(s, rules)
         problems = []
         if d["tier"] != case["expected_tier"]:
@@ -382,7 +426,8 @@ def main() -> int:
             problems.append(f"score {d['score']!r} != {case['expected_score']!r}")
         if problems:
             FAIL.append(f"{case['id']} ({case['system']}): " + "; ".join(problems))
-        print(f"  {'PASS' if not problems else 'FAIL'} {case['id']}  {case['system']}  {case['expected_tier']}")
+        label = case.get("system") or f"inline:{case['facts']['use_case']}"
+        print(f"  {'PASS' if not problems else 'FAIL'} {case['id']}  {label}  {case['expected_tier']}")
 
     print("\ncontrol coverage")
     for s in syss:
